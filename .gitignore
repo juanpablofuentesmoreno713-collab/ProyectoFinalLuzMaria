@@ -1,0 +1,34 @@
+# Dependencias y variables sensibles
+/vendor/
+.env
+.env.*
+!.env.example
+
+# Archivos generados en ejecución
+/storage/logs/*
+!/storage/logs/.gitkeep
+/storage/cache/*
+!/storage/cache/.gitkeep
+/storage/temp/*
+!/storage/temp/.gitkeep
+/storage/exports/*
+!/storage/exports/.gitkeep
+
+# Cobertura y pruebas
+/.phpunit.cache/
+/coverage/
+
+# IDE y sistema operativo
+/.idea/
+/.vscode/
+*.iml
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Respaldos y archivos temporales
+*.bak
+*.tmp
+*.swp
+*.swo
+*~

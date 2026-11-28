@@ -1,0 +1,35 @@
+{
+    "name": "sigimo/sigimo",
+    "description": "Sistema Integral de Gestión de Inventario y Movimientos Operativos",
+    "type": "project",
+    "license": "proprietary",
+    "require": {
+        "php": "^8.2",
+        "ext-pdo": "*",
+        "ext-pdo_mysql": "*"
+    },
+    "autoload": {
+        "psr-4": {
+            "App\\": "app/"
+        }
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "Tests\\": "tests/"
+        }
+    },
+    "scripts": {
+        "serve": "@php -S 127.0.0.1:8000 -t public public/router.php",
+        "check": "@php bin/check.php",
+        "test:smoke": "@php bin/smoke-test.php",
+        "app:key": "@php bin/generate-key.php",
+        "db:admin": "@php bin/create-admin.php"
+    },
+    "config": {
+        "optimize-autoloader": true,
+        "sort-packages": true,
+        "platform-check": true
+    },
+    "minimum-stability": "stable",
+    "prefer-stable": true
+}

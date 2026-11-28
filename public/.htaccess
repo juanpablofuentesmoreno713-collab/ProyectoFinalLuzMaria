@@ -1,0 +1,15 @@
+Options -Indexes
+
+RewriteEngine On
+
+# Los archivos y directorios físicos se sirven directamente.
+RewriteCond %{REQUEST_FILENAME} !-f
+RewriteCond %{REQUEST_FILENAME} !-d
+
+# Toda ruta virtual pasa por el Front Controller.
+RewriteRule ^ index.php [QSA,L]
+
+# Evita exponer archivos ocultos desde el directorio público.
+<FilesMatch "^\.">
+    Require all denied
+</FilesMatch>

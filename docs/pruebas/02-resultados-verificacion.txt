@@ -1,0 +1,42 @@
+SIGIMO - Etapa 02
+Resultados de verificación ejecutados
+Fecha: 2026-11-27
+
+1. Verificación de sintaxis PHP
+Resultado: sin errores de sintaxis en los archivos PHP del proyecto.
+
+2. Pruebas rápidas
+[OK] GET / devuelve 200
+[OK] La vista base se renderiza
+[OK] El middleware agrega X-Request-Id
+[OK] Una ruta inexistente devuelve 404
+[OK] Un método no permitido devuelve 405
+[OK] La respuesta 405 incluye Allow
+[OK] GET /api/health responde 200 o 503 según MySQL
+[OK] El contrato JSON contiene success
+[OK] El contrato JSON contiene message
+[OK] El contrato JSON contiene data
+[OK] El contrato JSON contiene errors
+[OK] El Router extrae parámetros dinámicos
+[OK] El Router admite POST
+[OK] El Router admite PUT
+[OK] El Router admite DELETE
+
+Pruebas: 15
+Fallos: 0
+
+3. Verificación por HTTP con servidor integrado
+GET /                    -> HTTP 200
+GET /api/health          -> HTTP 503
+GET /no-existe           -> HTTP 404
+POST JSON inválido       -> HTTP 400
+POST sobre ruta GET      -> HTTP 405 + Allow: GET
+
+4. Limitación del entorno de verificación
+El entorno de construcción no dispone de MySQL/MariaDB ni de pdo_mysql.
+Por ello /api/health devolvió 503 de forma controlada y no se ejecutó la
+importación real de schema.sql. La conexión debe verificarse en XAMPP mediante:
+
+php bin/check.php --db
+
+Resultado esperado después de configurar MySQL: GET /api/health -> HTTP 200.

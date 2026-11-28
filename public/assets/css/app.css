@@ -1,0 +1,21 @@
+:root {
+    color-scheme: light;
+}
+
+body {
+    min-height: 100vh;
+}
+
+code {
+    color: #6f42c1;
+}
+
+.error-message {
+    max-width: 52rem;
+}
+
+#health-result pre {
+    white-space: pre-wrap;
+    word-break: break-word;
+    margin-bottom: 0;
+}
