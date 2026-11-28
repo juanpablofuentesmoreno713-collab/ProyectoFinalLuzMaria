@@ -27,7 +27,7 @@ addResult(
     'Detectado: ' . PHP_VERSION
 );
 
-foreach (['pdo', 'pdo_mysql', 'json', 'openssl', 'filter'] as $extension) {
+foreach (['pdo', 'pdo_mysql', 'session', 'json', 'openssl', 'filter'] as $extension) {
     addResult(
         $results,
         extension_loaded($extension) ? 'OK' : 'ERROR',
@@ -43,6 +43,11 @@ $requiredFiles = [
     'public/.htaccess',
     'database/schema.sql',
     'database/seeds.sql',
+    'database/migrations/003_auth_security.sql',
+    'app/Services/AuthService.php',
+    'app/Middleware/AuthMiddleware.php',
+    'app/Middleware/CsrfMiddleware.php',
+    'resources/views/auth/login.php',
 ];
 
 foreach ($requiredFiles as $file) {

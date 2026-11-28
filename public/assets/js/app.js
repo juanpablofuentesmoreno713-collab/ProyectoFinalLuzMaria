@@ -1,10 +1,36 @@
 "use strict";
 
 /**
- * Diagnóstico asíncrono mínimo. Los CRUD con Fetch se desarrollarán en la
- * etapa 04; aquí se verifica el contrato JSON y el enrutamiento API.
+ * Comportamientos generales sin sustituir las validaciones del servidor.
+ * Los CRUD asíncronos de catálogos se incorporarán en la etapa 04.
  */
 document.addEventListener("DOMContentLoaded", () => {
+    document.querySelectorAll("form[data-confirm]").forEach((form) => {
+        form.addEventListener("submit", (event) => {
+            const message = form.getAttribute("data-confirm") ?? "¿Confirmar la operación?";
+
+            if (!window.confirm(message)) {
+                event.preventDefault();
+            }
+        });
+    });
+
+    document.querySelectorAll("form").forEach((form) => {
+        form.addEventListener("submit", (event) => {
+            if (event.defaultPrevented || !form.checkValidity()) {
+                return;
+            }
+
+            const submitter = form.querySelector("button[type='submit']");
+
+            if (submitter instanceof HTMLButtonElement) {
+                window.setTimeout(() => {
+                    submitter.disabled = true;
+                }, 0);
+            }
+        });
+    });
+
     const panel = document.querySelector("#health-panel");
     const button = document.querySelector("#health-button");
     const result = document.querySelector("#health-result");
@@ -23,6 +49,7 @@ document.addEventListener("DOMContentLoaded", () => {
         try {
             const response = await fetch(panel.dataset.healthUrl ?? "/api/health", {
                 headers: {"Accept": "application/json"},
+                credentials: "same-origin",
             });
             const payload = await response.json();
 

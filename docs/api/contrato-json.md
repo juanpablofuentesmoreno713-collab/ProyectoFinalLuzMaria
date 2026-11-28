@@ -16,26 +16,29 @@ Todos los endpoints JSON deben utilizar esta estructura:
 - `success`: booleano.
 - `message`: mensaje en español apto para interfaz.
 - `data`: resultado o `null` cuando no corresponda.
-- `errors`: objeto vacío o errores por campo/código.
-- El status HTTP es parte del contrato y no debe inferirse únicamente desde `success`.
+- `errors`: objeto o lista vacía; puede contener errores por campo o un código estable.
+- El status HTTP forma parte del contrato y no debe inferirse únicamente desde `success`.
+- Las respuestas de autenticación nunca incluyen `password_hash`.
+- Las rutas que mutan datos requieren CSRF.
 
 ## Status previstos
 
 | Status | Uso |
 |---:|---|
-| 200 | Consulta o actualización correcta. |
+| 200 | Consulta, autenticación o actualización correcta. |
 | 201 | Recurso creado. |
 | 400 | Solicitud mal formada, por ejemplo JSON inválido. |
-| 401 | Usuario no autenticado. |
-| 403 | Usuario autenticado sin permiso. |
+| 401 | Usuario no autenticado o credenciales inválidas. |
+| 403 | Permiso insuficiente o CSRF inválido. |
 | 404 | Ruta o recurso inexistente. |
 | 405 | Método HTTP no permitido. |
-| 409 | Conflicto de unicidad, estado o existencias. |
+| 409 | Conflicto de unicidad, estado o regla de negocio. |
 | 422 | Validación de datos fallida. |
+| 429 | Límite temporal de intentos alcanzado. |
 | 500 | Error interno no controlado. |
 | 503 | Dependencia obligatoria no disponible. |
 
-## Endpoint inicial
+## Salud de la aplicación
 
 ```http
 GET /api/health
@@ -52,7 +55,7 @@ Ejemplo con MySQL disponible:
     "application": {
       "name": "SIGIMO",
       "environment": "local",
-      "version": "0.2.0",
+      "version": "0.3.0",
       "php": "8.x",
       "status": "operational"
     },
@@ -65,3 +68,5 @@ Ejemplo con MySQL disponible:
   "errors": {}
 }
 ```
+
+Consulta `docs/api/autenticacion.md` para los endpoints de sesión.

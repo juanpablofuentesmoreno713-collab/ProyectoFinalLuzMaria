@@ -4,28 +4,28 @@ declare(strict_types=1);
 
 namespace App\Core;
 
+use App\Security\CsrfTokenManager;
 use RuntimeException;
 
 /**
- * Renderizador de vistas PHP con layout opcional.
+ * Renderizador de vistas PHP con layout opcional y datos compartidos seguros.
  */
 final class View
 {
     public function __construct(
         private readonly Config $config,
-        private readonly string $viewsPath
+        private readonly string $viewsPath,
+        private readonly SessionManager $session,
+        private readonly CsrfTokenManager $csrf
     ) {
     }
 
-    /**
-     * @param array<string, mixed> $data
-     */
+    /** @param array<string, mixed> $data */
     public function render(string $view, array $data = [], ?string $layout = 'layouts/main'): string
     {
         $viewFile = $this->resolve($view);
         $shared = $this->sharedData();
         $data = array_replace($shared, $data);
-
         $content = $this->evaluate($viewFile, $data);
 
         if ($layout === null) {
@@ -69,9 +69,17 @@ final class View
             return ($basePath === '' ? '' : $basePath) . ($path === '/' ? '/' : $path);
         };
         $asset = static fn (string $path): string => $url('/assets/' . ltrim($path, '/'));
+        $queryUrl = static function (string $path, array $query = []) use ($url): string {
+            $filtered = array_filter(
+                $query,
+                static fn (mixed $value): bool => $value !== null && $value !== '' && $value !== 'all'
+            );
+            $encoded = http_build_query($filtered);
+
+            return $url($path) . ($encoded !== '' ? '?' . $encoded : '');
+        };
 
         extract($data, EXTR_SKIP);
-
         ob_start();
 
         try {
@@ -87,10 +95,44 @@ final class View
     /** @return array<string, mixed> */
     private function sharedData(): array
     {
+        $this->session->start();
+        $currentUser = $this->session->user();
+        $permissions = is_array($currentUser['permissions'] ?? null)
+            ? $currentUser['permissions']
+            : [];
+        $validationErrors = $this->session->pull('_validation_errors', []);
+        $oldInput = $this->session->pull('_old_input', []);
+
+        if (!is_array($validationErrors)) {
+            $validationErrors = [];
+        }
+
+        if (!is_array($oldInput)) {
+            $oldInput = [];
+        }
+
         return [
             'appName' => (string) $this->config->get('app.name', 'SIGIMO'),
+            'appVersion' => (string) $this->config->get('app.version', '0.3.0'),
             'appEnvironment' => (string) $this->config->get('app.environment', 'local'),
             'currentYear' => (int) date('Y'),
+            'currentUser' => $currentUser,
+            'isAuthenticated' => $currentUser !== null,
+            'can' => static fn (string $permission): bool => in_array($permission, $permissions, true),
+            'csrfToken' => $this->csrf->token(),
+            'flashMessages' => $this->session->consumeMessages(),
+            'validationErrors' => $validationErrors,
+            'oldInput' => $oldInput,
+            'old' => static fn (string $key, mixed $default = null): mixed => $oldInput[$key] ?? $default,
+            'firstError' => static function (string $key) use ($validationErrors): ?string {
+                $value = $validationErrors[$key] ?? null;
+
+                if (is_string($value)) {
+                    return $value;
+                }
+
+                return is_array($value) && isset($value[0]) ? (string) $value[0] : null;
+            },
         ];
     }
 }

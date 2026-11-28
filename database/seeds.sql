@@ -1,5 +1,6 @@
 -- SIGIMO - Datos iniciales idempotentes
 -- El usuario administrador se crea con: php bin/create-admin.php
+-- Etapa 03: garantiza roles, permisos granulares y asociaciones RBAC iniciales.
 
 USE sigimo;
 START TRANSACTION;

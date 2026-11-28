@@ -9,7 +9,7 @@ use App\Helpers\Logger;
 use Throwable;
 
 /**
- * Orquesta el ciclo solicitud-respuesta y centraliza el manejo de errores.
+ * Orquesta el ciclo solicitud-respuesta, los errores y encabezados defensivos.
  */
 final class Application
 {
@@ -35,14 +35,20 @@ final class Application
                 headers: ['Accept' => (string) ($_SERVER['HTTP_ACCEPT'] ?? '')],
                 basePath: (string) $this->config->get('app.base_path', '')
             );
-            $response = $this->renderHttpException($request, $exception);
+            $response = $this->withSecurityHeaders($this->renderHttpException($request, $exception));
         } catch (Throwable $exception) {
             $request = Request::create(
                 (string) ($_SERVER['REQUEST_METHOD'] ?? 'GET'),
                 (string) ($_SERVER['REQUEST_URI'] ?? '/'),
                 basePath: (string) $this->config->get('app.base_path', '')
             );
-            $response = $this->renderServerError($request, $exception, 'capture-failure');
+            $response = $this->withSecurityHeaders(
+                $this->renderServerError($request, $exception, 'capture-failure')
+            );
+        }
+
+        if (function_exists('header_remove')) {
+            header_remove('X-Powered-By');
         }
 
         $response->send();
@@ -51,9 +57,9 @@ final class Application
     public function handle(Request $request): Response
     {
         try {
-            return $this->router->dispatch($request);
+            $response = $this->router->dispatch($request);
         } catch (HttpException $exception) {
-            return $this->renderHttpException($request, $exception);
+            $response = $this->renderHttpException($request, $exception);
         } catch (Throwable $exception) {
             $requestId = (string) $request->attribute('request_id', 'unassigned');
 
@@ -68,8 +74,10 @@ final class Application
                 'line' => $exception->getLine(),
             ]);
 
-            return $this->renderServerError($request, $exception, $requestId);
+            $response = $this->renderServerError($request, $exception, $requestId);
         }
+
+        return $this->withSecurityHeaders($response);
     }
 
     public function container(): Container
@@ -140,5 +148,43 @@ final class Application
             'debug' => $debug,
             'exception' => $exception,
         ]), 500);
+    }
+
+    private function withSecurityHeaders(Response $response): Response
+    {
+        $response = $response
+            ->withHeader('X-Content-Type-Options', 'nosniff')
+            ->withHeader('X-Frame-Options', 'DENY')
+            ->withHeader('Referrer-Policy', 'strict-origin-when-cross-origin')
+            ->withHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=()')
+            ->withHeader('Cross-Origin-Opener-Policy', 'same-origin')
+            ->withHeader('X-Permitted-Cross-Domain-Policies', 'none');
+
+        // Las respuestas de error de autenticación, autorización, validación y
+        // servidor pueden contener contexto sensible y no deben almacenarse.
+        if ($response->status() >= 400) {
+            $response = $response
+                ->withHeader('Cache-Control', 'no-store, no-cache, must-revalidate, private')
+                ->withHeader('Pragma', 'no-cache')
+                ->withHeader('Expires', '0');
+        }
+
+        $csp = trim((string) $this->config->get('security.content_security_policy', ''));
+
+        if ($csp !== '') {
+            $response = $response->withHeader('Content-Security-Policy', $csp);
+        }
+
+        $appUrl = strtolower((string) $this->config->get('app.url', ''));
+
+        if ((bool) $this->config->get('security.hsts_enabled', false)
+            && str_starts_with($appUrl, 'https://')) {
+            $response = $response->withHeader(
+                'Strict-Transport-Security',
+                'max-age=31536000; includeSubDomains'
+            );
+        }
+
+        return $response;
     }
 }

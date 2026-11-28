@@ -21,9 +21,16 @@
     "scripts": {
         "serve": "@php -S 127.0.0.1:8000 -t public public/router.php",
         "check": "@php bin/check.php",
+        "check:auth": "@php bin/check-auth.php",
+        "test:security": "@php bin/auth-security-test.php",
         "test:smoke": "@php bin/smoke-test.php",
+        "test": [
+            "@test:security",
+            "@test:smoke"
+        ],
         "app:key": "@php bin/generate-key.php",
-        "db:admin": "@php bin/create-admin.php"
+        "db:admin": "@php bin/create-admin.php",
+        "security:cleanup": "@php bin/cleanup-login-attempts.php"
     },
     "config": {
         "optimize-autoloader": true,

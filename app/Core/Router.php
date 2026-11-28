@@ -7,7 +7,6 @@ namespace App\Core;
 use App\Exceptions\MethodNotAllowedException;
 use App\Exceptions\NotFoundException;
 use App\Middleware\MiddlewareInterface;
-use Closure;
 use RuntimeException;
 
 /**
@@ -21,14 +20,14 @@ final class Router
      *     uri: string,
      *     pattern: string,
      *     handler: callable|array{class-string, string}|string,
-     *     middleware: list<class-string<MiddlewareInterface>|MiddlewareInterface>
+     *     middleware: list<class-string<MiddlewareInterface>|MiddlewareInterface|array{0: class-string<MiddlewareInterface>, 1: array<string, mixed>}>
      * }>
      */
     private array $routes = [];
 
     private string $groupPrefix = '';
 
-    /** @var list<class-string<MiddlewareInterface>|MiddlewareInterface> */
+    /** @var list<class-string<MiddlewareInterface>|MiddlewareInterface|array{0: class-string<MiddlewareInterface>, 1: array<string, mixed>}> */
     private array $groupMiddleware = [];
 
     public function __construct(private readonly Container $container)
@@ -62,7 +61,7 @@ final class Router
     /**
      * @param list<string> $methods
      * @param callable|array{class-string, string}|string $handler
-     * @param list<class-string<MiddlewareInterface>|MiddlewareInterface> $middleware
+     * @param list<class-string<MiddlewareInterface>|MiddlewareInterface|array{0: class-string<MiddlewareInterface>, 1: array<string, mixed>}> $middleware
      */
     public function add(array $methods, string $uri, callable|array|string $handler, array $middleware = []): void
     {
@@ -79,10 +78,10 @@ final class Router
     }
 
     /**
-     * Agrupa rutas bajo un prefijo y middleware compartido.
+     * Agrupa rutas bajo un prefijo y Middleware compartido.
      *
      * @param callable(self): void $callback
-     * @param list<class-string<MiddlewareInterface>|MiddlewareInterface> $middleware
+     * @param list<class-string<MiddlewareInterface>|MiddlewareInterface|array{0: class-string<MiddlewareInterface>, 1: array<string, mixed>}> $middleware
      */
     public function group(string $prefix, callable $callback, array $middleware = []): void
     {
@@ -153,28 +152,53 @@ final class Router
     }
 
     /**
-     * @param list<class-string<MiddlewareInterface>|MiddlewareInterface> $middleware
+     * @param list<class-string<MiddlewareInterface>|MiddlewareInterface|array{0: class-string<MiddlewareInterface>, 1: array<string, mixed>}> $middleware
      * @param callable(Request): Response $destination
      */
     private function runMiddleware(array $middleware, Request $request, callable $destination): Response
     {
         $pipeline = array_reduce(
             array_reverse($middleware),
-            function (callable $next, string|MiddlewareInterface $entry): callable {
+            function (callable $next, string|array|MiddlewareInterface $entry): callable {
                 return function (Request $request) use ($entry, $next): Response {
-                    $middleware = is_string($entry) ? $this->container->get($entry) : $entry;
+                    $resolved = $this->resolveMiddleware($entry);
 
-                    if (!$middleware instanceof MiddlewareInterface) {
-                        throw new RuntimeException('El middleware debe implementar MiddlewareInterface.');
-                    }
-
-                    return $middleware->process($request, $next);
+                    return $resolved->process($request, $next);
                 };
             },
             $destination
         );
 
         return $pipeline($request);
+    }
+
+    /**
+     * @param class-string<MiddlewareInterface>|MiddlewareInterface|array{0: class-string<MiddlewareInterface>, 1: array<string, mixed>} $entry
+     */
+    private function resolveMiddleware(string|array|MiddlewareInterface $entry): MiddlewareInterface
+    {
+        if ($entry instanceof MiddlewareInterface) {
+            return $entry;
+        }
+
+        if (is_string($entry)) {
+            $resolved = $this->container->get($entry);
+        } else {
+            $class = $entry[0] ?? null;
+            $parameters = $entry[1] ?? [];
+
+            if (!is_string($class) || !is_array($parameters)) {
+                throw new RuntimeException('La definición de Middleware parametrizado no es válida.');
+            }
+
+            $resolved = $this->container->make($class, $parameters);
+        }
+
+        if (!$resolved instanceof MiddlewareInterface) {
+            throw new RuntimeException('El middleware debe implementar MiddlewareInterface.');
+        }
+
+        return $resolved;
     }
 
     /** @param callable|array{class-string, string}|string $handler */

@@ -11,10 +11,6 @@ use RuntimeException;
 
 /**
  * Contenedor de dependencias pequeño con autowiring por constructor.
- *
- * No pretende sustituir un contenedor de un framework. Su propósito es mostrar
- * inversión de dependencias y mantener controladores/servicios fáciles de
- * probar sin acoplarlos a variables globales.
  */
 final class Container
 {
@@ -72,7 +68,27 @@ final class Container
         return $this->autowire($id);
     }
 
-    private function autowire(string $id): object
+    /**
+     * Crea una instancia permitiendo valores explícitos para parámetros
+     * escalares del constructor. Se utiliza para Middleware parametrizado.
+     *
+     * @param array<string, mixed> $parameters
+     */
+    public function make(string $id, array $parameters = []): mixed
+    {
+        if ($parameters === []) {
+            return $this->get($id);
+        }
+
+        if (!class_exists($id)) {
+            throw new RuntimeException("No existe una clase instanciable para {$id}.");
+        }
+
+        return $this->autowire($id, $parameters);
+    }
+
+    /** @param array<string, mixed> $parameters */
+    private function autowire(string $id, array $parameters = []): object
     {
         if (!class_exists($id)) {
             throw new RuntimeException("No existe una definición para {$id}.");
@@ -101,6 +117,13 @@ final class Container
             $arguments = [];
 
             foreach ($constructor->getParameters() as $parameter) {
+                $name = $parameter->getName();
+
+                if (array_key_exists($name, $parameters)) {
+                    $arguments[] = $parameters[$name];
+                    continue;
+                }
+
                 $type = $parameter->getType();
 
                 if ($type instanceof ReflectionNamedType && !$type->isBuiltin()) {
@@ -116,7 +139,7 @@ final class Container
                 throw new RuntimeException(
                     sprintf(
                         'No se puede resolver el parámetro $%s de %s::__construct().',
-                        $parameter->getName(),
+                        $name,
                         $id
                     )
                 );

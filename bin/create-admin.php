@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Core\Application;
 use App\Core\Database;
+use App\Security\PasswordPolicy;
 
 $basePath = dirname(__DIR__);
 
@@ -16,6 +17,8 @@ if (!is_file($basePath . '/vendor/autoload.php')) {
 $application = require $basePath . '/bootstrap/app.php';
 /** @var Database $database */
 $database = $application->container()->get(Database::class);
+/** @var PasswordPolicy $passwordPolicy */
+$passwordPolicy = $application->container()->get(PasswordPolicy::class);
 $options = getopt('', ['name::', 'email::']);
 
 function prompt(string $label, ?string $default = null): string
@@ -56,14 +59,6 @@ function promptHidden(string $label): string
     return prompt($label);
 }
 
-function validPassword(string $password): bool
-{
-    return strlen($password) >= 12
-        && preg_match('/[a-z]/', $password) === 1
-        && preg_match('/[A-Z]/', $password) === 1
-        && preg_match('/\d/', $password) === 1
-        && preg_match('/[^A-Za-z0-9]/', $password) === 1;
-}
 
 $name = trim((string) ($options['name'] ?? prompt('Nombre del administrador', 'Administrador SIGIMO')));
 $email = strtolower(trim((string) ($options['email'] ?? prompt('Correo del administrador'))));
@@ -80,8 +75,8 @@ if (filter_var($email, FILTER_VALIDATE_EMAIL) === false || strlen($email) > 190)
     $errors[] = 'El correo electrónico no es válido.';
 }
 
-if (!validPassword($password)) {
-    $errors[] = 'La contraseña debe tener al menos 12 caracteres, mayúscula, minúscula, número y símbolo.';
+foreach ($passwordPolicy->validate($password, $email, $name) as $passwordError) {
+    $errors[] = 'Contraseña: ' . $passwordError;
 }
 
 if (!hash_equals($password, $passwordConfirmation)) {
@@ -96,7 +91,9 @@ if ($errors !== []) {
 }
 
 try {
-    $database->transaction(function (PDO $pdo) use ($name, $email, $password): void {
+    $passwordHash = $passwordPolicy->hash($password);
+
+    $database->transaction(function (PDO $pdo) use ($name, $email, $passwordHash): void {
         $roleStatement = $pdo->prepare(
             'SELECT id FROM roles WHERE nombre = :nombre AND activo = 1 LIMIT 1'
         );
@@ -121,7 +118,7 @@ try {
         $insertUser->execute([
             'nombre' => $name,
             'email' => $email,
-            'password_hash' => password_hash($password, PASSWORD_DEFAULT),
+            'password_hash' => $passwordHash,
         ]);
 
         $userId = (int) $pdo->lastInsertId();
@@ -132,14 +129,30 @@ try {
             'usuario_id' => $userId,
             'rol_id' => (int) $roleId,
         ]);
+
+        $audit = $pdo->prepare(
+            'INSERT INTO bitacora (usuario_id, modulo, accion, entidad, entidad_id, descripcion, metadata_json)
+             VALUES (:usuario_id, :modulo, :accion, :entidad, :entidad_id, :descripcion, :metadata_json)'
+        );
+        $audit->execute([
+            'usuario_id' => $userId,
+            'modulo' => 'usuarios',
+            'accion' => 'usuario_creado_cli',
+            'entidad' => 'usuarios',
+            'entidad_id' => (string) $userId,
+            'descripcion' => 'Usuario administrador creado mediante la herramienta CLI.',
+            'metadata_json' => json_encode(['source' => 'bin/create-admin.php'], JSON_UNESCAPED_SLASHES),
+        ]);
     });
 
     $password = '';
     $passwordConfirmation = '';
+    $passwordHash = '';
     fwrite(STDOUT, "[OK] Usuario administrador creado y asociado al rol Administrador.\n");
 } catch (Throwable $exception) {
     $password = '';
     $passwordConfirmation = '';
+    $passwordHash = '';
     fwrite(STDERR, "[ERROR] {$exception->getMessage()}\n");
     exit(1);
 }

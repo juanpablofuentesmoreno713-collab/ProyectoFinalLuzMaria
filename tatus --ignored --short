@@ -1,0 +1,31 @@
+warning: in the working copy of '.env.example', LF will be replaced by CRLF the next time Git touches it
+[1mdiff --git a/.env.example b/.env.example[m
+[1mindex fea5f5a..cbfab39 100644[m
+[1m--- a/.env.example[m
+[1m+++ b/.env.example[m
+[36m@@ -24,11 +24,24 @@[m [mDB_HEALTH_REQUIRED=true[m
+ LOG_LEVEL=debug[m
+ LOG_FILE=storage/logs/app.log[m
+ [m
+[31m-# Sesión (se utilizará en la etapa 03)[m
+[32m+[m[32m# Autenticación, sesiones y seguridad (Etapa 03)[m
+ SESSION_NAME=sigimo_session[m
+ SESSION_LIFETIME=30[m
+[32m+[m[32mSESSION_ABSOLUTE_LIFETIME=480[m
+[32m+[m[32mSESSION_COOKIE_LIFETIME=0[m
+[32m+[m[32mSESSION_COOKIE_PATH=/[m
+[32m+[m[32mSESSION_COOKIE_DOMAIN=[m
+ SESSION_SAME_SITE=Lax[m
+ SESSION_SECURE_COOKIE=false[m
+[32m+[m[32mLOGIN_MAX_ATTEMPTS_EMAIL=5[m
+[32m+[m[32mLOGIN_MAX_ATTEMPTS_IP=20[m
+[32m+[m[32mLOGIN_WINDOW_MINUTES=15[m
+[32m+[m[32mLOGIN_ATTEMPT_RETENTION_DAYS=30[m
+[32m+[m[32mPASSWORD_MIN_LENGTH=12[m
+[32m+[m[32mPASSWORD_MAX_LENGTH=128[m
+[32m+[m[32mHSTS_ENABLED=false[m
+[32m+[m[32m# Déjalo vacío para usar la política CSP segura incluida en config/security.php.[m
+[32m+[m[32mCONTENT_SECURITY_POLICY=[m
+ [m
+ # SMTP (se utilizará en la etapa 06)[m
+ MAIL_HOST=[m

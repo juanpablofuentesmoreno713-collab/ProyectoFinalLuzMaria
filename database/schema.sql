@@ -40,7 +40,8 @@ CREATE TABLE usuarios (
     created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
     CONSTRAINT uq_usuarios_email UNIQUE (email),
-    CONSTRAINT chk_usuarios_activo CHECK (activo IN (0, 1))
+    CONSTRAINT chk_usuarios_activo CHECK (activo IN (0, 1)),
+    INDEX idx_usuarios_activo_nombre (activo, nombre)
 ) ENGINE=InnoDB;
 
 CREATE TABLE roles (
@@ -51,7 +52,8 @@ CREATE TABLE roles (
     created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
     CONSTRAINT uq_roles_nombre UNIQUE (nombre),
-    CONSTRAINT chk_roles_activo CHECK (activo IN (0, 1))
+    CONSTRAINT chk_roles_activo CHECK (activo IN (0, 1)),
+    INDEX idx_roles_activo_nombre (activo, nombre)
 ) ENGINE=InnoDB;
 
 CREATE TABLE permisos (
@@ -280,8 +282,8 @@ CREATE TABLE intentos_login (
     user_agent VARCHAR(500) NULL,
     attempted_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     CONSTRAINT chk_intentos_login_exitoso CHECK (exitoso IN (0, 1)),
-    INDEX idx_intentos_email_fecha (email, attempted_at),
-    INDEX idx_intentos_ip_fecha (ip, attempted_at),
+    INDEX idx_intentos_email_exitoso_fecha (email, exitoso, attempted_at),
+    INDEX idx_intentos_ip_exitoso_fecha (ip, exitoso, attempted_at),
     INDEX idx_intentos_fecha (attempted_at)
 ) ENGINE=InnoDB;
 
@@ -302,5 +304,6 @@ CREATE TABLE bitacora (
         ON UPDATE CASCADE ON DELETE SET NULL,
     INDEX idx_bitacora_usuario_fecha (usuario_id, created_at),
     INDEX idx_bitacora_modulo_accion_fecha (modulo, accion, created_at),
-    INDEX idx_bitacora_entidad (entidad, entidad_id)
+    INDEX idx_bitacora_entidad (entidad, entidad_id),
+    INDEX idx_bitacora_fecha (created_at)
 ) ENGINE=InnoDB;

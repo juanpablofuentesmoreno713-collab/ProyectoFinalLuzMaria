@@ -1,0 +1,87 @@
+SIGIMO - ETAPA 03: RESULTADOS DE VERIFICACION
+Fecha: 2026-11-27
+Entorno de construccion: PHP 8.4.24 (CLI, Linux)
+
+1. VERIFICACION DE SINTAXIS
+Comando equivalente:
+  find . -path './vendor' -prune -o -type f -name '*.php' -print
+  php -l <archivo>
+Resultado:
+  99 archivos PHP revisados.
+  0 errores de sintaxis.
+
+2. PRUEBAS DE SEGURIDAD AISLADAS
+Comando:
+  php bin/auth-security-test.php
+Resultado:
+  Pruebas de seguridad: 28
+  Fallos: 0
+
+Cobertura principal:
+  - politica y hash de contrasenas;
+  - regeneracion, limpieza, logout y expiracion de sesiones;
+  - exclusion de datos sensibles del flash;
+  - generacion, validacion y rotacion de CSRF;
+  - redirecciones internas seguras;
+  - parametros de seguridad y CSP.
+
+3. PRUEBAS RAPIDAS DE APLICACION
+Comando:
+  php bin/smoke-test.php
+Resultado:
+  Pruebas rapidas: 48
+  Fallos: 0
+
+Cobertura principal:
+  - login, ruta privada y redirecciones;
+  - API CSRF, 401 y 403 sin cache;
+  - contrato JSON;
+  - 404, 405 y Allow;
+  - headers defensivos;
+  - Router con parametros, POST, PUT y DELETE.
+
+4. COMPROBACION ESTRUCTURAL
+Comando:
+  php bin/check-auth.php
+Resultado:
+  Errores: 0
+  Advertencias: 1
+
+Advertencia esperada:
+  APP_KEY no esta configurada porque el archivo .env real no se distribuye.
+  Debe generarse en el equipo local con composer app:key.
+
+5. PRUEBA HTTP CON SERVIDOR INTEGRADO
+Servidor:
+  php -S 127.0.0.1:8765 -t public public/router.php
+Resultados observados:
+  GET /login       -> 200
+  GET /dashboard   -> 302 Location: /login
+  GET /api/csrf    -> 200 y token hexadecimal de 64 caracteres
+
+Headers comprobados:
+  Set-Cookie: sigimo_session=...; path=/; HttpOnly; SameSite=Lax
+  Cache-Control: no-store, no-cache, must-revalidate, private
+  X-Content-Type-Options: nosniff
+  X-Frame-Options: DENY
+  Referrer-Policy: strict-origin-when-cross-origin
+  Permissions-Policy: camera=(), microphone=(), geolocation=()
+  Cross-Origin-Opener-Policy: same-origin
+  Content-Security-Policy: activa
+  X-Powered-By: ausente
+
+6. LIMITACIONES DEL ENTORNO DE CONSTRUCCION
+Extensiones detectadas:
+  session=yes
+  openssl=yes
+  pdo=yes
+  mbstring=no (la aplicacion incluye fallback para longitud)
+  pdo_mysql=no
+
+No se ejecutaron como aprobadas las pruebas que requieren MySQL/MariaDB real,
+porque este entorno no contiene pdo_mysql ni un servidor MySQL. En XAMPP deben
+ejecutarse:
+  php bin/check.php --db
+  php bin/check-auth.php --db
+
+y los casos marcados como pendientes en docs/pruebas/03-matriz-pruebas.md.

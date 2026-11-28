@@ -8,8 +8,14 @@ use App\Core\Container;
 use App\Core\Database;
 use App\Core\Environment;
 use App\Core\Router;
+use App\Core\Session\NativeSessionStore;
+use App\Core\Session\SessionStoreInterface;
+use App\Core\SessionManager;
 use App\Core\View;
 use App\Helpers\Logger;
+use App\Helpers\Url;
+use App\Security\CsrfTokenManager;
+use App\Services\AuthService;
 
 $basePath = dirname(__DIR__);
 $autoload = $basePath . '/vendor/autoload.php';
@@ -21,11 +27,7 @@ if (!is_file($autoload)) {
 }
 
 require $autoload;
-
-// Carga .env sin fallar cuando todavía no se ha creado. Las variables externas
-// de Apache o del sistema operativo tienen prioridad sobre el archivo local.
 Environment::load($basePath . '/.env');
-
 $config = new Config($basePath . '/config');
 
 date_default_timezone_set((string) $config->get('app.timezone', 'America/Mexico_City'));
@@ -41,20 +43,32 @@ if (!str_starts_with($logFile, '/') && !preg_match('/^[A-Za-z]:[\\\\\/]/', $logF
 
 $logger = new Logger($logFile);
 $container = new Container();
-$view = new View($config, $basePath . '/resources/views');
-$router = new Router($container);
 $database = new Database($config, $logger);
+$sessionStore = new NativeSessionStore($config);
+$session = new SessionManager($sessionStore, $config);
+$csrf = new CsrfTokenManager($session);
+$url = new Url($config);
+$view = new View($config, $basePath . '/resources/views', $session, $csrf);
+$router = new Router($container);
 
 $container->instance(Config::class, $config);
 $container->instance(Container::class, $container);
 $container->instance(Logger::class, $logger);
+$container->instance(Database::class, $database);
+$container->instance(SessionStoreInterface::class, $sessionStore);
+$container->instance(NativeSessionStore::class, $sessionStore);
+$container->instance(SessionManager::class, $session);
+$container->instance(CsrfTokenManager::class, $csrf);
+$container->instance(Url::class, $url);
 $container->instance(View::class, $view);
 $container->instance(Router::class, $router);
-$container->instance(Database::class, $database);
+
+// AuthService mantiene una caché únicamente durante la solicitud actual.
+$authService = $container->get(AuthService::class);
+$container->instance(AuthService::class, $authService);
 
 $webRoutes = require $basePath . '/routes/web.php';
 $apiRoutes = require $basePath . '/routes/api.php';
-
 $webRoutes($router);
 $apiRoutes($router);
 

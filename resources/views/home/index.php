@@ -2,11 +2,11 @@
     <div class="p-4 p-md-5 bg-white border rounded-4 shadow-sm">
         <div class="d-flex align-items-start justify-content-between gap-3 flex-wrap">
             <div>
-                <span class="badge text-bg-primary mb-3">Base funcional</span>
-                <h1 class="display-6 fw-bold mb-3">SIGIMO está enrutando solicitudes</h1>
+                <span class="badge text-bg-primary mb-3">Arquitectura protegida</span>
+                <h1 class="display-6 fw-bold mb-3">SIGIMO integra autenticación y RBAC</h1>
                 <p class="lead text-secondary mb-0">
-                    Front Controller, Router, vistas, configuración, PDO, DAO, servicios,
-                    middleware y respuestas JSON ya están conectados.
+                    Front Controller, sesiones, CSRF, roles, permisos, DAO, servicios,
+                    bitácora y respuestas JSON ya están conectados.
                 </p>
             </div>
             <div class="text-md-end small text-secondary">
@@ -23,10 +23,10 @@
 <section class="row g-3 mb-4">
     <?php
     $components = [
-        ['Front Controller', 'public/index.php concentra la entrada de la aplicación.'],
-        ['Router propio', 'Resuelve rutas, parámetros, métodos HTTP y middleware.'],
-        ['PDO + DAO', 'La persistencia usa consultas preparadas y conexión perezosa.'],
-        ['Configuración', '.env alimenta archivos tipados sin exponer secretos.'],
+        ['Sesiones seguras', 'Controlan expiración, regeneración y datos flash.'],
+        ['RBAC', 'Roles y permisos se validan nuevamente en el servidor.'],
+        ['CSRF', 'Las operaciones con efectos requieren un token de sesión.'],
+        ['Bitácora', 'Los eventos relevantes quedan disponibles para auditoría.'],
     ];
     ?>
     <?php foreach ($components as [$title, $description]): ?>
