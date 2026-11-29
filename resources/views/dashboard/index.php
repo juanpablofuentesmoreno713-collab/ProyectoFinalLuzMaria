@@ -40,6 +40,9 @@
         <div class="row g-3">
             <?php
             $modules = [
+                ['categorias.ver', 'Categorías', '/categorias'],
+                ['productos.ver', 'Productos', '/productos'],
+                ['almacenes.ver', 'Almacenes', '/almacenes'],
                 ['usuarios.administrar', 'Usuarios', '/admin/usuarios'],
                 ['roles.administrar', 'Roles', '/admin/roles'],
                 ['permisos.administrar', 'Permisos', '/admin/permisos'],
@@ -58,7 +61,7 @@
             <?php endforeach; ?>
         </div>
         <p class="text-secondary small mt-4 mb-0">
-            Los módulos de catálogos e inventario se conectarán en las etapas 04 y 05. Los enlaces solo se muestran cuando el permiso está presente, pero el servidor vuelve a comprobarlo en cada solicitud.
+            Los catálogos utilizan Fetch API, tokens CSRF y permisos comprobados nuevamente en el servidor. Las métricas operativas con datos reales se incorporarán en la etapa 08.
         </p>
     </div>
 </div>

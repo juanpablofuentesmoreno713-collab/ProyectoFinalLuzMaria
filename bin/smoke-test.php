@@ -46,6 +46,19 @@ smokeExpect(str_contains($login->body(), 'Iniciar sesión'), 'La pantalla de acc
 smokeExpect(str_contains($login->body(), 'name="_token"'), 'El formulario contiene token CSRF');
 smokeExpect(str_contains((string) ($login->headers()['Cache-Control'] ?? ''), 'no-store'), 'La pantalla de acceso no se almacena en caché');
 
+$catalogPage = $application->handle(Request::create('GET', '/productos'));
+smokeExpect($catalogPage->status() === 302, 'Una página de catálogo redirige sin autenticación');
+smokeExpect(($catalogPage->headers()['Location'] ?? '') === '/login', 'La página de catálogo redirige a /login');
+
+$catalogApi = $application->handle(Request::create(
+    'GET',
+    '/api/productos',
+    headers: ['Accept' => 'application/json']
+));
+$catalogApiPayload = json_decode($catalogApi->body(), true);
+smokeExpect($catalogApi->status() === 401, 'La API de catálogos devuelve 401 sin sesión');
+smokeExpect(($catalogApiPayload['success'] ?? null) === false, 'El 401 de catálogos conserva el contrato JSON');
+
 $private = $application->handle(Request::create('GET', '/dashboard'));
 smokeExpect($private->status() === 302, 'Una ruta privada redirige sin autenticación');
 smokeExpect(($private->headers()['Location'] ?? '') === '/login', 'La ruta privada redirige a /login');

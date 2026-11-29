@@ -2,7 +2,7 @@
 
 /**
  * Comportamientos generales sin sustituir las validaciones del servidor.
- * Los CRUD asíncronos de catálogos se incorporarán en la etapa 04.
+ * Los CRUD asíncronos de catálogos se gestionan en catalog-crud.js.
  */
 document.addEventListener("DOMContentLoaded", () => {
     document.querySelectorAll("form[data-confirm]").forEach((form) => {

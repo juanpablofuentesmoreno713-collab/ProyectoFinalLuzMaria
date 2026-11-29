@@ -7,6 +7,7 @@ use App\Controllers\Web\Admin\PermissionController;
 use App\Controllers\Web\Admin\RoleController;
 use App\Controllers\Web\Admin\UserController;
 use App\Controllers\Web\AuthController;
+use App\Controllers\Web\Catalogs\CatalogController;
 use App\Controllers\Web\DashboardController;
 use App\Controllers\Web\HomeController;
 use App\Controllers\Web\ProfileController;
@@ -39,6 +40,18 @@ return static function (Router $router): void {
             $router->put('/perfil/password', [ProfileController::class, 'changePassword'], [CsrfMiddleware::class]);
             $router->get('/diagnostico', [HomeController::class, 'diagnostic'], [
                 [PermissionMiddleware::class, ['permission' => 'usuarios.administrar']],
+            ]);
+
+            // Las páginas de catálogo solo entregan el contenedor visual. Los
+            // datos y mutaciones se atienden mediante los endpoints JSON.
+            $router->get('/categorias', [CatalogController::class, 'categories'], [
+                [PermissionMiddleware::class, ['permission' => 'categorias.ver']],
+            ]);
+            $router->get('/productos', [CatalogController::class, 'products'], [
+                [PermissionMiddleware::class, ['permission' => 'productos.ver']],
+            ]);
+            $router->get('/almacenes', [CatalogController::class, 'warehouses'], [
+                [PermissionMiddleware::class, ['permission' => 'almacenes.ver']],
             ]);
 
             $router->group('/admin', static function (Router $router): void {

@@ -4,36 +4,33 @@
 
 Este repositorio contiene el avance funcional acumulado de las etapas:
 
-1. **Análisis y diseño**.
-2. **Configuración y arquitectura base**.
-3. **Autenticación y seguridad**.
+1. Análisis y diseño.
+2. Configuración y arquitectura base.
+3. Autenticación y seguridad.
+4. Catálogos y AJAX.
 
-La aplicación utiliza PHP 8.2+ nativo orientado a objetos, MVC/N-Capas, Composer con PSR-4, Apache, MySQL/MariaDB, PDO, DAO, servicios, Helpers, Middleware y un Router personalizado.
+La aplicación utiliza PHP 8.2+ nativo orientado a objetos, MVC/N-Capas, Composer con PSR-4, Apache, MySQL/MariaDB, PDO, DAO, servicios, Helpers, Middleware, Bootstrap 5, JavaScript y un Router personalizado.
 
 ## Estado actual
 
-La etapa 03 incorpora sobre la arquitectura base:
+La versión **0.4.0** incorpora:
 
-- Inicio y cierre de sesión mediante correo y contraseña.
-- Contraseñas protegidas con `password_hash()` y `password_verify()`.
-- Política configurable de contraseñas robustas.
-- Regeneración del identificador al autenticar, cambiar contraseña y cerrar sesión.
-- Expiración por inactividad y límite absoluto de sesión.
-- Cookies de sesión `HttpOnly`, `SameSite` y `Secure` configurable.
-- Protección de rutas privadas con `AuthMiddleware`.
-- Autorización RBAC con permisos granulares y `PermissionMiddleware`.
-- Validación de permisos tanto en servidor como en las vistas.
-- Tokens CSRF para formularios y solicitudes JSON que modifican información.
-- Limitación de intentos de inicio de sesión por correo e IP.
-- CRUD con búsqueda, filtros, paginación y bajas lógicas para usuarios, roles y permisos.
-- Protección para impedir desactivar al último administrador activo.
-- Perfil del usuario y cambio de contraseña.
-- Bitácora de accesos, rechazos, cambios administrativos y eventos relevantes.
-- Encabezados HTTP defensivos, CSP y control `no-store` en páginas sensibles.
-- Endpoints JSON de autenticación.
-- Comandos CLI de verificación y pruebas sin dependencia de PHPUnit.
+- Inicio y cierre de sesión con contraseñas protegidas.
+- Sesiones seguras, tiempo de inactividad y regeneración del identificador.
+- RBAC con roles y permisos granulares.
+- Protección CSRF, encabezados defensivos y limitación de intentos de acceso.
+- CRUD de usuarios, roles y permisos.
+- Bitácora de eventos relevantes.
+- CRUD asíncrono de categorías, productos y almacenes.
+- Consultas, creación, edición, baja lógica y reactivación mediante Fetch API.
+- Búsqueda, filtros y paginación sin recargar completamente la página.
+- Validaciones HTML5 y validaciones obligatorias en el servidor.
+- Respuestas JSON uniformes y códigos HTTP apropiados.
+- Confirmaciones Bootstrap, indicadores de carga y mensajes dinámicos.
+- Auditoría de todas las mutaciones de catálogos.
+- Reglas que impiden desactivar categorías con productos activos y productos o almacenes con existencias.
 
-La recuperación de contraseña por correo se implementará en la etapa 06, porque requiere PHPMailer y SMTP.
+Las existencias todavía no pueden modificarse desde la interfaz. Esa funcionalidad corresponde a la etapa 05 y se realizará exclusivamente mediante movimientos transaccionales.
 
 ## Requisitos
 
@@ -42,6 +39,7 @@ La recuperación de contraseña por correo se implementará en la etapa 06, porq
 - Composer 2.
 - Extensiones PHP `pdo`, `pdo_mysql`, `session`, `json`, `openssl` y `filter`.
 - Git.
+- Navegador moderno con Fetch API y JavaScript habilitado.
 
 ## Instalación nueva
 
@@ -70,9 +68,9 @@ Copy-Item .env.example .env
 composer app:key
 ```
 
-Copia la línea `APP_KEY=...` generada dentro de `.env` y ajusta los datos de MySQL.
+Copia la línea `APP_KEY=...` generada dentro de `.env` y ajusta MySQL.
 
-Para XAMPP local mediante HTTP:
+Configuración local sugerida:
 
 ```dotenv
 APP_ENV=local
@@ -80,9 +78,11 @@ APP_DEBUG=true
 APP_URL=http://sigimo.test
 SESSION_SECURE_COOKIE=false
 HSTS_ENABLED=false
+CATALOG_DEFAULT_PER_PAGE=10
+CATALOG_MAX_PER_PAGE=100
 ```
 
-Para producción con HTTPS:
+Configuración de producción:
 
 ```dotenv
 APP_ENV=production
@@ -101,7 +101,7 @@ C:\xampp\mysql\bin\mysql.exe -u root -p < database\schema.sql
 C:\xampp\mysql\bin\mysql.exe -u root -p sigimo < database\seeds.sql
 ```
 
-`schema.sql` recrea la base, por lo que se utiliza en instalaciones nuevas. `seeds.sql` registra roles, permisos y datos iniciales, pero no incluye contraseñas.
+`schema.sql` recrea la base y solo debe usarse en instalaciones nuevas. `seeds.sql` registra roles, permisos, asociaciones RBAC y datos iniciales; no contiene contraseñas.
 
 ### 5. Crear el administrador
 
@@ -109,7 +109,7 @@ C:\xampp\mysql\bin\mysql.exe -u root -p sigimo < database\seeds.sql
 composer db:admin
 ```
 
-El asistente solicita nombre, correo y contraseña; aplica la política central, genera el hash y asocia el rol `Administrador` dentro de una transacción.
+El asistente solicita nombre, correo y contraseña, genera el hash y asigna el rol `Administrador` dentro de una transacción.
 
 ### 6. Configurar el Virtual Host
 
@@ -138,7 +138,7 @@ LoadModule rewrite_module modules/mod_rewrite.so
 Include conf/extra/httpd-vhosts.conf
 ```
 
-Ejecuta el Bloc de notas como administrador y agrega en `C:\Windows\System32\drivers\etc\hosts`:
+Agrega en `C:\Windows\System32\drivers\etc\hosts`:
 
 ```text
 127.0.0.1 sigimo.test
@@ -150,47 +150,56 @@ Reinicia Apache y abre:
 http://sigimo.test/login
 ```
 
-## Actualización desde la etapa 02
+## Actualización desde la etapa 03
 
-Conserva tu `.env` y tu base de datos. Después de reemplazar el código por la etapa 03, ejecuta:
+Conserva tu `.env` y la base existente. Después de reemplazar el código:
 
 ```powershell
 composer install
 composer dump-autoload -o
 ```
 
-Aplica únicamente la migración y vuelve a ejecutar las semillas idempotentes:
+Agrega a `.env`, si todavía no existen:
+
+```dotenv
+CATALOG_DEFAULT_PER_PAGE=10
+CATALOG_MAX_PER_PAGE=100
+```
+
+Aplica la migración de índices y vuelve a ejecutar las semillas idempotentes:
 
 ```bat
-C:\xampp\mysql\bin\mysql.exe -u root -p sigimo < database\migrations\003_auth_security.sql
+C:\xampp\mysql\bin\mysql.exe -u root -p sigimo < database\migrations\004_catalogs_ajax.sql
 C:\xampp\mysql\bin\mysql.exe -u root -p sigimo < database\seeds.sql
 ```
 
-Si todavía no existe un administrador:
-
-```powershell
-composer db:admin
-```
-
-No vuelvas a importar `schema.sql` sobre una base con datos, porque recrea las tablas.
+No vuelvas a ejecutar `schema.sql` sobre una base con información, porque recrea las tablas.
 
 ## Verificación
 
 ```powershell
 composer check
 composer check:auth
-php bin/check.php --db
-php bin/check-auth.php --db
+composer check:catalogs
 composer test
 ```
 
-Resultados esperados sin contar la conexión real a MySQL:
+Con MySQL activo:
 
-- Pruebas de seguridad: **28/28**.
-- Pruebas rápidas HTTP/Router: **48/48**.
-- Total de comprobaciones ejecutables por `composer test`: **76**.
+```powershell
+php bin/check.php --db
+php bin/check-auth.php --db
+php bin/check-catalogs.php --db
+```
 
-La prueba `--db` debe ejecutarse en XAMPP, con `pdo_mysql`, MySQL y el esquema importado.
+Resultados de las suites independientes de MySQL incluidas en esta entrega:
+
+- Seguridad: **28/28**.
+- Catálogos: **32/32**.
+- Pruebas rápidas de aplicación: **52/52**.
+- Total: **112 comprobaciones, 0 fallos**.
+
+Las comprobaciones de persistencia real deben ejecutarse en XAMPP con `pdo_mysql`, MySQL/MariaDB y las migraciones aplicadas.
 
 ## Comandos disponibles
 
@@ -198,121 +207,228 @@ La prueba `--db` debe ejecutarse en XAMPP, con `pdo_mysql`, MySQL y el esquema i
 |---|---|
 | `composer install` | Valida la plataforma y genera el autoload PSR-4. |
 | `composer serve` | Inicia el servidor integrado de PHP para desarrollo. |
-| `composer check` | Comprueba requisitos generales de la arquitectura. |
-| `composer check:auth` | Comprueba archivos, esquema, semillas y protecciones de la etapa 03. |
-| `php bin/check.php --db` | Comprueba además la conexión real a MySQL/MariaDB. |
-| `php bin/check-auth.php --db` | Comprueba tablas, permisos críticos y administradores activos. |
-| `composer test:security` | Ejecuta 28 pruebas aisladas de sesión, CSRF, contraseña y redirecciones. |
-| `composer test:smoke` | Ejecuta 48 pruebas de rutas, respuestas, API, no-cache y encabezados. |
-| `composer test` | Ejecuta las dos suites anteriores. |
+| `composer check` | Comprueba los requisitos generales. |
+| `composer check:auth` | Comprueba autenticación, RBAC y bitácora. |
+| `composer check:catalogs` | Comprueba archivos, rutas, permisos, Fetch y SQL de catálogos. |
+| `composer test:security` | Ejecuta 28 pruebas de sesión, CSRF y contraseña. |
+| `composer test:catalogs` | Ejecuta 32 pruebas de validación, rutas y vistas. |
+| `composer test:smoke` | Ejecuta 52 pruebas rápidas de HTTP y Router. |
+| `composer test` | Ejecuta las tres suites anteriores. |
 | `composer app:key` | Genera una clave aleatoria para `APP_KEY`. |
-| `composer db:admin` | Crea un administrador con contraseña protegida. |
-| `composer security:cleanup` | Elimina intentos de acceso más antiguos que la retención configurada. |
-| `composer dump-autoload -o` | Regenera el autoload optimizado. |
+| `composer db:admin` | Crea un administrador seguro. |
+| `composer security:cleanup` | Elimina intentos de acceso antiguos. |
 
-## Rutas principales
+## Rutas web de catálogos
 
-### Web
-
-| Método | Ruta | Protección | Propósito |
+| Método | Ruta | Permiso | Propósito |
 |---|---|---|---|
-| GET | `/login` | Invitado | Formulario de acceso. |
-| POST | `/login` | Invitado + CSRF | Validar credenciales. |
-| GET | `/dashboard` | Autenticación + `dashboard.ver` | Inicio privado. |
-| POST | `/logout` | Autenticación + CSRF | Cerrar sesión. |
-| GET | `/perfil` | Autenticación | Consultar perfil. |
-| PUT | `/perfil` | Autenticación + CSRF | Actualizar nombre. |
-| PUT | `/perfil/password` | Autenticación + CSRF | Cambiar contraseña. |
-| GET | `/admin/usuarios` | `usuarios.administrar` | Administrar usuarios. |
-| GET | `/admin/roles` | `roles.administrar` | Administrar roles. |
-| GET | `/admin/permisos` | `permisos.administrar` | Administrar permisos. |
-| GET | `/admin/bitacora` | `bitacora.ver` | Consultar auditoría. |
+| GET | `/categorias` | `categorias.ver` | Interfaz asíncrona de categorías. |
+| GET | `/productos` | `productos.ver` | Interfaz asíncrona de productos. |
+| GET | `/almacenes` | `almacenes.ver` | Interfaz asíncrona de almacenes. |
 
-Los formularios HTML envían `POST` con `_method=PUT` o `_method=DELETE` cuando corresponde.
+Estas páginas entregan el contenedor HTML. Los registros se obtienen y modifican mediante JSON.
 
-### API
+## Endpoints JSON de categorías
 
-| Método | Ruta | Protección | Resultado |
+| Método | Ruta | Permiso | Resultado |
 |---|---|---|---|
-| GET | `/api/health` | Pública | Estado de aplicación y base. |
-| GET | `/api/csrf` | Pública | Token CSRF de la sesión. |
-| POST | `/api/auth/login` | Invitado + CSRF | Inicio de sesión JSON. |
-| GET | `/api/auth/me` | Autenticación | Perfil autenticado. |
-| POST | `/api/auth/logout` | Autenticación + CSRF | Cierre de sesión JSON. |
+| GET | `/api/categorias` | `categorias.ver` | Lista paginada. |
+| GET | `/api/categorias/{id}` | `categorias.ver` | Detalle. |
+| POST | `/api/categorias` | `categorias.crear` + CSRF | Crear. |
+| PUT | `/api/categorias/{id}` | `categorias.editar` + CSRF | Editar. |
+| DELETE | `/api/categorias/{id}` | `categorias.eliminar` + CSRF | Desactivar. |
+| PUT | `/api/categorias/{id}/reactivar` | `categorias.eliminar` + CSRF | Reactivar. |
 
-## Flujo de seguridad
+## Endpoints JSON de productos
+
+| Método | Ruta | Permiso | Resultado |
+|---|---|---|---|
+| GET | `/api/productos` | `productos.ver` | Lista paginada. |
+| GET | `/api/productos/opciones` | `productos.ver` | Categorías y unidades. |
+| GET | `/api/productos/{id}` | `productos.ver` | Detalle. |
+| POST | `/api/productos` | `productos.crear` + CSRF | Crear. |
+| PUT | `/api/productos/{id}` | `productos.editar` + CSRF | Editar. |
+| DELETE | `/api/productos/{id}` | `productos.eliminar` + CSRF | Desactivar. |
+| PUT | `/api/productos/{id}/reactivar` | `productos.eliminar` + CSRF | Reactivar. |
+
+## Endpoints JSON de almacenes
+
+| Método | Ruta | Permiso | Resultado |
+|---|---|---|---|
+| GET | `/api/almacenes` | `almacenes.ver` | Lista paginada. |
+| GET | `/api/almacenes/opciones` | `almacenes.ver` | Responsables disponibles. |
+| GET | `/api/almacenes/{id}` | `almacenes.ver` | Detalle. |
+| POST | `/api/almacenes` | `almacenes.crear` + CSRF | Crear. |
+| PUT | `/api/almacenes/{id}` | `almacenes.editar` + CSRF | Editar. |
+| DELETE | `/api/almacenes/{id}` | `almacenes.eliminar` + CSRF | Desactivar. |
+| PUT | `/api/almacenes/{id}/reactivar` | `almacenes.eliminar` + CSRF | Reactivar. |
+
+## Parámetros de consulta
+
+Todos los listados aceptan:
 
 ```text
-Navegador
-  -> RequestIdMiddleware
-  -> SessionMiddleware
-  -> NoCacheMiddleware (rutas sensibles)
-  -> GuestMiddleware o AuthMiddleware
-  -> PermissionMiddleware (cuando se requiere RBAC)
-  -> CsrfMiddleware (métodos que modifican datos)
-  -> Controller
-  -> Service
-  -> DAO con SQL preparado
+q
+status=all|active|inactive
+page
+per_page
+```
+
+Productos agrega:
+
+```text
+category_id
+```
+
+Almacenes agrega:
+
+```text
+responsible_id
+```
+
+Ejemplo:
+
+```text
+GET /api/productos?q=cable&status=active&category_id=2&page=1&per_page=25
+```
+
+## Contrato JSON
+
+Respuesta correcta:
+
+```json
+{
+  "success": true,
+  "message": "Productos obtenidos correctamente.",
+  "data": {
+    "items": [],
+    "meta": {
+      "total": 0,
+      "page": 1,
+      "per_page": 10,
+      "last_page": 1,
+      "has_previous": false,
+      "has_next": false
+    }
+  },
+  "errors": []
+}
+```
+
+Error de validación:
+
+```json
+{
+  "success": false,
+  "message": "Los datos proporcionados no son válidos.",
+  "data": null,
+  "errors": {
+    "sku": ["Ya existe un producto con ese SKU."]
+  }
+}
+```
+
+Códigos principales:
+
+- `200`: consulta, actualización, baja o reactivación correcta.
+- `201`: creación correcta.
+- `401`: sesión ausente o vencida.
+- `403`: permiso insuficiente o CSRF inválido.
+- `404`: registro inexistente.
+- `409`: conflicto con integridad o estado operativo.
+- `422`: validación de campos.
+- `500`: error interno controlado.
+
+## Reglas de negocio implementadas
+
+- El nombre de categoría es único.
+- El SKU se normaliza a mayúsculas y es único.
+- El código de almacén se normaliza a mayúsculas y es único.
+- Los precios y existencias mínimas no pueden ser negativos.
+- Un producto solo puede utilizar una categoría activa.
+- Un responsable de almacén debe ser un usuario activo.
+- No se realizan eliminaciones físicas.
+- Una categoría con productos activos no puede desactivarse.
+- Un producto con existencias no puede desactivarse.
+- Un almacén con existencias no puede desactivarse.
+- Un producto no puede reactivarse si su categoría permanece inactiva.
+- Un almacén no puede reactivarse con un responsable inactivo.
+- El CRUD de productos no modifica existencias.
+- Las mutaciones se ejecutan dentro de transacciones y se registran en bitácora.
+
+## Flujo AJAX seguro
+
+```text
+Página protegida por AuthMiddleware y PermissionMiddleware
+  -> catalog-crud.js
+  -> fetch() con Accept: application/json
+  -> credentials: same-origin
+  -> X-CSRF-Token en POST, PUT y DELETE
+  -> Router /api
+  -> AuthMiddleware
+  -> PermissionMiddleware
+  -> CsrfMiddleware
+  -> Controller API
+  -> Service con reglas y transacción
+  -> DAO con consultas preparadas
   -> MySQL/MariaDB
   -> Bitácora
-  -> Response con encabezados defensivos
+  -> JSON
+  -> actualización dinámica de tabla, mensajes y paginación
 ```
 
-## Estructura principal
+## Estructura añadida en la etapa 04
 
 ```text
-sigimo/
-├── app/
-│   ├── Controllers/
-│   │   ├── Api/
-│   │   └── Web/Admin/
-│   ├── Core/
-│   │   └── Session/
-│   ├── DAO/
-│   ├── DTO/
-│   ├── Exceptions/
-│   ├── Helpers/
-│   ├── Middleware/
-│   ├── Security/
-│   ├── Services/
-│   └── Validation/
-├── bin/
-├── bootstrap/app.php
-├── config/
-├── database/
-│   └── migrations/
-├── docs/
-├── public/
-├── resources/views/
-├── routes/
-├── storage/
-├── tests/
-├── .env.example
-├── composer.json
-└── composer.lock
+app/
+├── Controllers/
+│   ├── Api/
+│   │   ├── AbstractApiController.php
+│   │   ├── CategoryController.php
+│   │   ├── ProductController.php
+│   │   └── WarehouseController.php
+│   └── Web/Catalogs/CatalogController.php
+├── DAO/
+│   ├── CategoryDAO.php
+│   ├── ProductDAO.php
+│   └── WarehouseDAO.php
+├── Services/
+│   ├── CategoryService.php
+│   ├── ProductService.php
+│   └── WarehouseService.php
+└── Validation/CatalogValidator.php
+
+config/catalogs.php
+database/migrations/004_catalogs_ajax.sql
+public/assets/js/catalog-crud.js
+resources/views/catalogs/
+├── categories/index.php
+├── products/index.php
+└── warehouses/index.php
 ```
 
-## Seguridad de configuración
+## Seguridad
 
-- Nunca confirmes `.env`, credenciales ni archivos de sesión en Git.
-- El `DocumentRoot` debe apuntar exclusivamente a `public/`.
-- En producción utiliza HTTPS, `APP_DEBUG=false`, `SESSION_SECURE_COOKIE=true` y `HSTS_ENABLED=true`.
-- Mantén `SESSION_SAME_SITE=Lax` salvo que exista una razón documentada para cambiarlo.
-- No desactives los permisos críticos del administrador.
-- Ejecuta periódicamente `composer security:cleanup` mediante el programador de tareas o cron.
-- No consideres el ocultamiento de botones como autorización; el servidor siempre vuelve a comprobar el permiso.
+- El ocultamiento de botones solo mejora la interfaz; cada endpoint vuelve a comprobar el permiso.
+- Las mutaciones requieren sesión, permiso y token CSRF.
+- Los valores del cliente se validan nuevamente en PHP.
+- Los DAO utilizan PDO y consultas preparadas.
+- Los datos insertados dinámicamente en HTML se escapan antes de utilizar `innerHTML`.
+- Las bajas son lógicas y mantienen relaciones históricas.
+- Los errores internos y las credenciales no se devuelven al navegador.
+- En producción utiliza HTTPS, `APP_DEBUG=false`, cookies seguras y HSTS.
 
 ## Documentación
 
 - `docs/01-analisis-diseno.md`
 - `docs/02-configuracion-arquitectura-base.md`
 - `docs/03-autenticacion-seguridad.md`
-- `docs/seguridad/03-autenticacion-rbac.md`
-- `docs/api/autenticacion.md`
-- `docs/api/contrato-json.md`
-- `docs/pruebas/03-resultados-verificacion.txt`
-- `docs/pruebas/03-matriz-pruebas.md`
+- `docs/04-catalogos-ajax.md`
+- `docs/api/catalogos.md`
+- `docs/seguridad/04-catalogos-ajax.md`
+- `docs/pruebas/04-matriz-pruebas.md`
+- `docs/pruebas/04-resultados-verificacion.txt`
 
 ## Próxima etapa
 
-La etapa 04 implementará los CRUD de productos, categorías y almacenes mediante Fetch API/AJAX, reutilizando las sesiones, permisos, CSRF, respuestas JSON y bitácora incorporados aquí.
+La etapa 05 implementará existencias, entradas, salidas, transferencias, bloqueo de registros, transacciones operativas y Kardex. El CRUD de productos continuará sin modificar cantidades directamente.

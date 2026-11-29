@@ -1,0 +1,118 @@
+SIGIMO - ETAPA 04: CATÁLOGOS Y AJAX
+RESULTADOS DE VERIFICACIÓN
+Fecha de ejecución: 2026-11-27
+
+ENTORNO DE CONSTRUCCIÓN
+- PHP CLI: 8.4.24
+- Node.js: v22.16.0
+- Composer: no disponible en el contenedor
+- PDO drivers: ninguno disponible
+- Cliente/servidor MySQL: no disponible
+
+NOTA SOBRE AUTOLOAD
+Composer no estaba instalado en el entorno de construcción. Para ejecutar las
+suites independientes se generó temporalmente un autoloader PSR-4 mínimo para
+los namespaces App\\ y Tests\\. Ese archivo temporal no forma parte del ZIP
+final. En XAMPP debe ejecutarse `composer install` para generar el autoloader
+oficial y validar las extensiones requeridas.
+
+1. SINTAXIS PHP
+Comando equivalente:
+  find . -path './vendor' -prune -o -type f -name '*.php' -print0 | sort -z | xargs -0 -n1 php -l
+
+Resultado:
+  117 archivos PHP analizados
+  0 errores de sintaxis
+
+2. SINTAXIS JAVASCRIPT
+Comando:
+  node --check public/assets/js/catalog-crud.js
+
+Resultado:
+  0 errores de sintaxis
+
+3. SUITE DE SEGURIDAD
+Comando:
+  php bin/auth-security-test.php
+
+Resultado:
+  Pruebas de seguridad: 28
+  Fallos: 0
+
+4. SUITE DE CATÁLOGOS
+Comando:
+  php bin/catalogs-test.php
+
+Resultado:
+  Pruebas de catálogos: 32
+  Fallos: 0
+
+5. PRUEBAS RÁPIDAS DE APLICACIÓN
+Comando:
+  php bin/smoke-test.php
+
+Resultado:
+  Pruebas rápidas: 52
+  Fallos: 0
+
+6. TOTAL DE PRUEBAS AUTOMATIZADAS EJECUTADAS
+  112 comprobaciones
+  0 fallos
+
+7. VERIFICACIÓN ESTÁTICA DE CATÁLOGOS
+Comando:
+  php bin/check-catalogs.php
+
+Resultado:
+  0 errores
+  0 advertencias
+
+8. INTEGRACIÓN CON MYSQL/MARIADB
+No ejecutada en este entorno debido a la ausencia de `pdo_mysql`, un driver
+PDO y un servidor MySQL/MariaDB. Por tanto, no se declara aprobada la
+persistencia real, la migración 004 ni los casos funcionales que dependen de
+la base de datos.
+
+Ejecución requerida en XAMPP:
+  composer install
+  C:\xampp\mysql\bin\mysql.exe -u root -p sigimo < database\migrations\004_catalogs_ajax.sql
+  C:\xampp\mysql\bin\mysql.exe -u root -p sigimo < database\seeds.sql
+  composer test
+  php bin/check-catalogs.php --db
+
+Resultado esperado para la verificación con base:
+- Conexión PDO disponible.
+- Tablas categorias, productos y almacenes detectadas.
+- 12 permisos granulares de catálogos activos.
+- Consulta de conteos ejecutada correctamente.
+
+9. ALCANCE DE LA VERIFICACIÓN
+Aprobado en el entorno de construcción:
+- Sintaxis PHP y JavaScript.
+- Validadores puros.
+- Paginación y contrato JSON.
+- Prioridad de rutas estáticas y parámetros dinámicos.
+- Renderizado de vistas y capacidades RBAC.
+- Protección anónima de página y API.
+- CSRF y encabezados heredados.
+- Presencia de archivos, rutas, permisos, Fetch y migración.
+
+Pendiente en XAMPP/MySQL:
+- Importación y ejecución real de la migración.
+- CRUD persistente.
+- Unicidad concurrente.
+- Reglas de baja con existencias reales.
+- Escritura de bitácora real.
+- Pruebas funcionales en navegador.
+
+10. PRUEBA HTTP REAL CON SERVIDOR INTEGRADO DE PHP
+Se inició temporalmente la aplicación con `php -S` y se verificó:
+- GET /login -> 200
+- GET /productos sin sesión -> 302, Location: /login
+- GET /api/productos sin sesión -> 401, JSON uniforme
+- GET /assets/js/catalog-crud.js -> 200
+- GET /api/csrf -> 200, token hexadecimal de 64 caracteres
+
+La primera conexión de sondeo ocurrió antes de que el servidor terminara de
+iniciar y fue reintentada; las verificaciones reportadas arriba se completaron
+correctamente.

@@ -130,6 +130,8 @@ CREATE TABLE productos (
     CONSTRAINT chk_productos_stock_minimo CHECK (stock_minimo >= 0),
     CONSTRAINT chk_productos_activo CHECK (activo IN (0, 1)),
     INDEX idx_productos_categoria_activo (categoria_id, activo),
+    INDEX idx_productos_categoria_activo_nombre (categoria_id, activo, nombre),
+    INDEX idx_productos_activo_nombre (activo, nombre),
     INDEX idx_productos_nombre (nombre)
 ) ENGINE=InnoDB;
 
@@ -148,6 +150,7 @@ CREATE TABLE almacenes (
         ON UPDATE CASCADE ON DELETE SET NULL,
     CONSTRAINT chk_almacenes_activo CHECK (activo IN (0, 1)),
     INDEX idx_almacenes_activo_nombre (activo, nombre),
+    INDEX idx_almacenes_activo_codigo (activo, codigo),
     INDEX idx_almacenes_responsable (responsable_usuario_id)
 ) ENGINE=InnoDB;
 

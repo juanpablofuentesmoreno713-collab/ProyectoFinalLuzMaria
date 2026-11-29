@@ -4,6 +4,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="description" content="SIGIMO - Sistema Integral de Gestión de Inventario y Movimientos Operativos">
+    <meta name="csrf-token" content="<?= $e($csrfToken) ?>">
     <title><?= $e($pageTitle ?? $appName) ?> | <?= $e($appName) ?></title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
     <link rel="stylesheet" href="<?= $e($asset('css/app.css')) ?>">
@@ -12,7 +13,7 @@
 <nav class="navbar navbar-expand-lg bg-dark navbar-dark shadow-sm sticky-top">
     <div class="container-fluid px-lg-4">
         <a class="navbar-brand fw-semibold" href="<?= $e($url('/dashboard')) ?>">SIGIMO</a>
-        <span class="navbar-text d-none d-md-inline small">Etapa 03 · Acceso seguro</span>
+        <span class="navbar-text d-none d-md-inline small">Etapa 04 · Catálogos asíncronos</span>
         <?php if ($isAuthenticated): ?>
             <div class="dropdown ms-auto">
                 <button class="btn btn-dark dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">
@@ -42,6 +43,19 @@
                     <a class="sidebar-link" href="<?= $e($url('/dashboard')) ?>">Dashboard</a>
                     <a class="sidebar-link" href="<?= $e($url('/perfil')) ?>">Mi perfil</a>
 
+                    <?php if ($can('categorias.ver') || $can('productos.ver') || $can('almacenes.ver')): ?>
+                        <div class="small text-uppercase text-secondary fw-semibold mt-4 mb-2">Catálogos</div>
+                        <?php if ($can('categorias.ver')): ?>
+                            <a class="sidebar-link" href="<?= $e($url('/categorias')) ?>">Categorías</a>
+                        <?php endif; ?>
+                        <?php if ($can('productos.ver')): ?>
+                            <a class="sidebar-link" href="<?= $e($url('/productos')) ?>">Productos</a>
+                        <?php endif; ?>
+                        <?php if ($can('almacenes.ver')): ?>
+                            <a class="sidebar-link" href="<?= $e($url('/almacenes')) ?>">Almacenes</a>
+                        <?php endif; ?>
+                    <?php endif; ?>
+
                     <?php if ($can('usuarios.administrar') || $can('roles.administrar') || $can('permisos.administrar') || $can('bitacora.ver')): ?>
                         <div class="small text-uppercase text-secondary fw-semibold mt-4 mb-2">Administración</div>
                         <?php if ($can('usuarios.administrar')): ?>
@@ -62,8 +76,7 @@
                     <?php endif; ?>
 
                     <div class="small text-uppercase text-secondary fw-semibold mt-4 mb-2">Próximas etapas</div>
-                    <span class="sidebar-link disabled">Catálogos</span>
-                    <span class="sidebar-link disabled">Inventario</span>
+                    <span class="sidebar-link disabled">Inventario y movimientos</span>
                     <span class="sidebar-link disabled">Informes</span>
                 </nav>
             </aside>
@@ -85,5 +98,6 @@
 
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
 <script src="<?= $e($asset('js/app.js')) ?>" defer></script>
+<script src="<?= $e($asset('js/catalog-crud.js')) ?>" defer></script>
 </body>
 </html>

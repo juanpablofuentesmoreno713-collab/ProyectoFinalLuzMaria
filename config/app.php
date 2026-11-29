@@ -6,7 +6,7 @@ use App\Helpers\Env;
 
 return [
     'name' => (string) Env::get('APP_NAME', 'SIGIMO'),
-    'version' => '0.3.0',
+    'version' => '0.4.0',
     'environment' => (string) Env::get('APP_ENV', 'local'),
     'debug' => Env::bool('APP_DEBUG', false),
     'url' => rtrim((string) Env::get('APP_URL', 'http://sigimo.test'), '/'),

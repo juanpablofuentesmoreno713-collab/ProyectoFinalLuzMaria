@@ -55,7 +55,7 @@ Ejemplo con MySQL disponible:
     "application": {
       "name": "SIGIMO",
       "environment": "local",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "php": "8.x",
       "status": "operational"
     },

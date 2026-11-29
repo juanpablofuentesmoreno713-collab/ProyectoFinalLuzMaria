@@ -38,7 +38,7 @@ final class HomeController extends AbstractWebController
         return $this->render('home/index', [
             'pageTitle' => 'Diagnóstico de arquitectura',
             'phpVersion' => PHP_VERSION,
-            'appVersion' => (string) $this->config->get('app.version', '0.3.0'),
+            'appVersion' => (string) $this->config->get('app.version', '0.4.0'),
             'routes' => $this->router->routes(),
             'requestId' => (string) $request->attribute('request_id', ''),
         ]);

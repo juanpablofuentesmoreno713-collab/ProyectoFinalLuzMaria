@@ -22,10 +22,13 @@
         "serve": "@php -S 127.0.0.1:8000 -t public public/router.php",
         "check": "@php bin/check.php",
         "check:auth": "@php bin/check-auth.php",
+        "check:catalogs": "@php bin/check-catalogs.php",
         "test:security": "@php bin/auth-security-test.php",
+        "test:catalogs": "@php bin/catalogs-test.php",
         "test:smoke": "@php bin/smoke-test.php",
         "test": [
             "@test:security",
+            "@test:catalogs",
             "@test:smoke"
         ],
         "app:key": "@php bin/generate-key.php",
