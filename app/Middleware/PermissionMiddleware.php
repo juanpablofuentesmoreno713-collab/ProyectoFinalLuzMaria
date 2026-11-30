@@ -22,8 +22,22 @@ final class PermissionMiddleware implements MiddlewareInterface
     public function process(Request $request, callable $next): Response
     {
         $user = $this->authService->currentUser();
+        $permissions = array_values(array_filter(array_map(
+            static fn (string $permission): string => trim($permission),
+            explode('|', $this->permission)
+        )));
+        $authorized = false;
 
-        if ($user !== null && $this->authService->check($this->permission)) {
+        if ($user !== null) {
+            foreach ($permissions as $permission) {
+                if ($this->authService->check($permission)) {
+                    $authorized = true;
+                    break;
+                }
+            }
+        }
+
+        if ($authorized) {
             return $next($request);
         }
 
@@ -34,7 +48,7 @@ final class PermissionMiddleware implements MiddlewareInterface
             'ruta',
             $request->path(),
             'Se denegó el acceso por falta de permiso.',
-            ['required_permission' => $this->permission, 'method' => $request->method()],
+            ['required_permissions_any' => $permissions, 'method' => $request->method()],
             $request
         );
 

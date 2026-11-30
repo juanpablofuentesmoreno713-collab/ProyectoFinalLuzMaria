@@ -43,6 +43,10 @@
                 ['categorias.ver', 'Categorías', '/categorias'],
                 ['productos.ver', 'Productos', '/productos'],
                 ['almacenes.ver', 'Almacenes', '/almacenes'],
+                ['existencias.ver', 'Existencias', '/existencias'],
+                ['movimientos.ver', 'Movimientos', '/movimientos'],
+                ['movimientos.crear', 'Registrar movimiento', '/movimientos/nuevo?tipo=ENTRADA'],
+                ['kardex.ver', 'Kardex', '/kardex'],
                 ['usuarios.administrar', 'Usuarios', '/admin/usuarios'],
                 ['roles.administrar', 'Roles', '/admin/roles'],
                 ['permisos.administrar', 'Permisos', '/admin/permisos'],
@@ -61,7 +65,7 @@
             <?php endforeach; ?>
         </div>
         <p class="text-secondary small mt-4 mb-0">
-            Los catálogos utilizan Fetch API, tokens CSRF y permisos comprobados nuevamente en el servidor. Las métricas operativas con datos reales se incorporarán en la etapa 08.
+            Los catálogos y movimientos utilizan Fetch API, tokens CSRF y permisos comprobados nuevamente en el servidor. Las existencias solo cambian mediante operaciones transaccionales; las métricas avanzadas se incorporarán en la etapa 08.
         </p>
     </div>
 </div>

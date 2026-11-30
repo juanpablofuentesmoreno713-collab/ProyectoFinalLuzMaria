@@ -78,31 +78,65 @@ final class Database
 
     /**
      * Ejecuta un callback dentro de una transacción y garantiza rollback ante
-     * cualquier excepción.
+     * cualquier excepción. Cuando la transacción es propietaria, puede
+     * reintentarse ante deadlocks o timeouts de bloqueo de MySQL.
      */
-    public function transaction(callable $callback): mixed
+    public function transaction(callable $callback, int $maxAttempts = 1): mixed
     {
         $pdo = $this->connection();
-        $ownsTransaction = !$pdo->inTransaction();
 
-        if ($ownsTransaction) {
+        // Una transacción anidada pertenece al llamador externo: no debe hacer
+        // commit, rollback ni reintentar de forma independiente.
+        if ($pdo->inTransaction()) {
+            return $callback($pdo);
+        }
+
+        $maxAttempts = max(1, $maxAttempts);
+
+        for ($attempt = 1; $attempt <= $maxAttempts; $attempt++) {
             $pdo->beginTransaction();
+
+            try {
+                $result = $callback($pdo);
+
+                if ($pdo->inTransaction()) {
+                    $pdo->commit();
+                }
+
+                return $result;
+            } catch (Throwable $exception) {
+                if ($pdo->inTransaction()) {
+                    $pdo->rollBack();
+                }
+
+                if (!$this->isRetryableTransactionFailure($exception) || $attempt >= $maxAttempts) {
+                    throw $exception;
+                }
+
+                $this->logger->warning('Se reintentará una transacción por contención de concurrencia.', [
+                    'attempt' => $attempt,
+                    'max_attempts' => $maxAttempts,
+                    'exception' => $exception::class,
+                    'message' => $exception->getMessage(),
+                ]);
+
+                usleep(25000 * $attempt);
+            }
         }
 
-        try {
-            $result = $callback($pdo);
-
-            if ($ownsTransaction && $pdo->inTransaction()) {
-                $pdo->commit();
-            }
-
-            return $result;
-        } catch (Throwable $exception) {
-            if ($ownsTransaction && $pdo->inTransaction()) {
-                $pdo->rollBack();
-            }
-
-            throw $exception;
-        }
+        throw new RuntimeException('La transacción terminó sin resultado.');
     }
+
+    private function isRetryableTransactionFailure(Throwable $exception): bool
+    {
+        if (!$exception instanceof PDOException) {
+            return false;
+        }
+
+        $sqlState = (string) $exception->getCode();
+        $driverCode = isset($exception->errorInfo[1]) ? (int) $exception->errorInfo[1] : 0;
+
+        return $sqlState === '40001' || in_array($driverCode, [1205, 1213], true);
+    }
+
 }

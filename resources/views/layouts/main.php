@@ -13,7 +13,7 @@
 <nav class="navbar navbar-expand-lg bg-dark navbar-dark shadow-sm sticky-top">
     <div class="container-fluid px-lg-4">
         <a class="navbar-brand fw-semibold" href="<?= $e($url('/dashboard')) ?>">SIGIMO</a>
-        <span class="navbar-text d-none d-md-inline small">Etapa 04 · Catálogos asíncronos</span>
+        <span class="navbar-text d-none d-md-inline small">Etapa 05 · Inventario transaccional</span>
         <?php if ($isAuthenticated): ?>
             <div class="dropdown ms-auto">
                 <button class="btn btn-dark dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">
@@ -56,6 +56,24 @@
                         <?php endif; ?>
                     <?php endif; ?>
 
+                    <?php if ($can('existencias.ver') || $can('movimientos.ver') || $can('movimientos.crear') || $can('kardex.ver')): ?>
+                        <div class="small text-uppercase text-secondary fw-semibold mt-4 mb-2">Inventario</div>
+                        <?php if ($can('existencias.ver')): ?>
+                            <a class="sidebar-link" href="<?= $e($url('/existencias')) ?>">Existencias</a>
+                        <?php endif; ?>
+                        <?php if ($can('movimientos.ver')): ?>
+                            <a class="sidebar-link" href="<?= $e($url('/movimientos')) ?>">Historial de movimientos</a>
+                        <?php endif; ?>
+                        <?php if ($can('movimientos.crear')): ?>
+                            <a class="sidebar-link" href="<?= $e($url('/movimientos/nuevo?tipo=ENTRADA')) ?>">Nueva entrada</a>
+                            <a class="sidebar-link" href="<?= $e($url('/movimientos/nuevo?tipo=SALIDA')) ?>">Nueva salida</a>
+                            <a class="sidebar-link" href="<?= $e($url('/movimientos/nuevo?tipo=TRANSFERENCIA')) ?>">Nueva transferencia</a>
+                        <?php endif; ?>
+                        <?php if ($can('kardex.ver')): ?>
+                            <a class="sidebar-link" href="<?= $e($url('/kardex')) ?>">Kardex</a>
+                        <?php endif; ?>
+                    <?php endif; ?>
+
                     <?php if ($can('usuarios.administrar') || $can('roles.administrar') || $can('permisos.administrar') || $can('bitacora.ver')): ?>
                         <div class="small text-uppercase text-secondary fw-semibold mt-4 mb-2">Administración</div>
                         <?php if ($can('usuarios.administrar')): ?>
@@ -76,8 +94,8 @@
                     <?php endif; ?>
 
                     <div class="small text-uppercase text-secondary fw-semibold mt-4 mb-2">Próximas etapas</div>
-                    <span class="sidebar-link disabled">Inventario y movimientos</span>
-                    <span class="sidebar-link disabled">Informes</span>
+                    <span class="sidebar-link disabled">Correo y cookies</span>
+                    <span class="sidebar-link disabled">Evidencias e informes</span>
                 </nav>
             </aside>
         <?php endif; ?>
@@ -98,6 +116,8 @@
 
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
 <script src="<?= $e($asset('js/app.js')) ?>" defer></script>
-<script src="<?= $e($asset('js/catalog-crud.js')) ?>" defer></script>
+<?php foreach (($pageScripts ?? []) as $pageScript): ?>
+    <script src="<?= $e($asset((string) $pageScript)) ?>" defer></script>
+<?php endforeach; ?>
 </body>
 </html>

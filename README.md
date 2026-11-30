@@ -2,48 +2,52 @@
 
 **Sistema Integral de Gestión de Inventario y Movimientos Operativos**
 
-Este repositorio contiene el avance funcional acumulado de las etapas:
+Proyecto académico acumulado con las siguientes etapas:
 
 1. Análisis y diseño.
 2. Configuración y arquitectura base.
 3. Autenticación y seguridad.
 4. Catálogos y AJAX.
+5. Inventario y movimientos.
 
-La aplicación utiliza PHP 8.2+ nativo orientado a objetos, MVC/N-Capas, Composer con PSR-4, Apache, MySQL/MariaDB, PDO, DAO, servicios, Helpers, Middleware, Bootstrap 5, JavaScript y un Router personalizado.
+La aplicación usa PHP 8.2+ nativo orientado a objetos, MVC/N-Capas, Composer y PSR-4, Apache, MySQL/MariaDB, PDO, DAO, servicios, Helpers, Middleware, Bootstrap 5, JavaScript, Fetch API y un Router personalizado.
 
 ## Estado actual
 
-La versión **0.4.0** incorpora:
+La versión **0.5.0** incorpora:
 
-- Inicio y cierre de sesión con contraseñas protegidas.
-- Sesiones seguras, tiempo de inactividad y regeneración del identificador.
-- RBAC con roles y permisos granulares.
-- Protección CSRF, encabezados defensivos y limitación de intentos de acceso.
-- CRUD de usuarios, roles y permisos.
-- Bitácora de eventos relevantes.
-- CRUD asíncrono de categorías, productos y almacenes.
-- Consultas, creación, edición, baja lógica y reactivación mediante Fetch API.
-- Búsqueda, filtros y paginación sin recargar completamente la página.
-- Validaciones HTML5 y validaciones obligatorias en el servidor.
-- Respuestas JSON uniformes y códigos HTTP apropiados.
-- Confirmaciones Bootstrap, indicadores de carga y mensajes dinámicos.
-- Auditoría de todas las mutaciones de catálogos.
-- Reglas que impiden desactivar categorías con productos activos y productos o almacenes con existencias.
+- Autenticación, sesiones seguras, perfil y cambio de contraseña.
+- RBAC con usuarios, roles y permisos granulares.
+- CSRF, encabezados defensivos, limitación de intentos y bitácora.
+- CRUD AJAX de categorías, productos y almacenes.
+- Consulta de existencias por producto y almacén.
+- Filtros de productos disponibles, stock bajo y agotados.
+- Resumen y valor referencial del inventario.
+- Entradas, salidas y transferencias multiproducto.
+- Transacciones con `COMMIT` y `ROLLBACK`.
+- Bloqueo de filas y actualizaciones condicionadas para impedir stock negativo.
+- Reintentos limitados ante deadlocks y lock timeouts.
+- Folios secuenciales diarios.
+- Idempotencia contra dobles clics y reintentos de red.
+- Historial inmutable y anulaciones mediante movimientos compensatorios.
+- Kardex por producto y almacén con snapshots de stock.
+- Interfaces Bootstrap y Fetch API sin recarga completa.
+- Pruebas de seguridad, catálogos, inventario y Router.
 
-Las existencias todavía no pueden modificarse desde la interfaz. Esa funcionalidad corresponde a la etapa 05 y se realizará exclusivamente mediante movimientos transaccionales.
+El CRUD de productos no modifica cantidades. Toda existencia cambia únicamente mediante un movimiento confirmado o su compensación.
 
 ## Requisitos
 
 - Windows 10/11.
 - XAMPP con PHP 8.2 o superior, Apache y MySQL/MariaDB.
 - Composer 2.
-- Extensiones PHP `pdo`, `pdo_mysql`, `session`, `json`, `openssl` y `filter`.
+- Extensiones `pdo`, `pdo_mysql`, `session`, `json`, `openssl` y `filter`.
 - Git.
-- Navegador moderno con Fetch API y JavaScript habilitado.
+- Navegador moderno con Fetch API y JavaScript.
 
 ## Instalación nueva
 
-### 1. Copiar o clonar el proyecto
+### 1. Obtener el proyecto
 
 ```powershell
 cd C:\xampp\htdocs
@@ -51,26 +55,30 @@ git clone URL_DEL_REPOSITORIO sigimo
 cd sigimo
 ```
 
-También puedes extraer el ZIP dentro de `C:\xampp\htdocs\sigimo`.
+También puedes extraer el ZIP como:
 
-### 2. Instalar dependencias y generar PSR-4
+```text
+C:\xampp\htdocs\sigimo
+```
+
+### 2. Instalar dependencias y autoload
 
 ```powershell
 composer install
 ```
 
-En esta etapa todavía no hay paquetes externos de ejecución. Composer valida PHP y extensiones, y genera `vendor/autoload.php` para el namespace `App\`.
+Composer valida PHP y extensiones y genera `vendor/autoload.php` para el namespace `App\`.
 
-### 3. Crear la configuración local
+### 3. Configurar el entorno
 
 ```powershell
 Copy-Item .env.example .env
 composer app:key
 ```
 
-Copia la línea `APP_KEY=...` generada dentro de `.env` y ajusta MySQL.
+Copia la línea generada `APP_KEY=...` a `.env` y configura MySQL.
 
-Configuración local sugerida:
+Valores locales sugeridos:
 
 ```dotenv
 APP_ENV=local
@@ -78,11 +86,17 @@ APP_DEBUG=true
 APP_URL=http://sigimo.test
 SESSION_SECURE_COOKIE=false
 HSTS_ENABLED=false
+
 CATALOG_DEFAULT_PER_PAGE=10
 CATALOG_MAX_PER_PAGE=100
+
+INVENTORY_DEFAULT_PER_PAGE=15
+INVENTORY_MAX_PER_PAGE=100
+MOVEMENT_MAX_ITEMS=100
+MOVEMENT_DEADLOCK_RETRIES=3
 ```
 
-Configuración de producción:
+En producción:
 
 ```dotenv
 APP_ENV=production
@@ -92,16 +106,16 @@ SESSION_SECURE_COOKIE=true
 HSTS_ENABLED=true
 ```
 
-### 4. Crear la base de datos
+### 4. Crear la base
 
-Desde CMD, en la raíz del proyecto:
+Desde CMD en la raíz del proyecto:
 
 ```bat
 C:\xampp\mysql\bin\mysql.exe -u root -p < database\schema.sql
 C:\xampp\mysql\bin\mysql.exe -u root -p sigimo < database\seeds.sql
 ```
 
-`schema.sql` recrea la base y solo debe usarse en instalaciones nuevas. `seeds.sql` registra roles, permisos, asociaciones RBAC y datos iniciales; no contiene contraseñas.
+`schema.sql` recrea la base y se usa solo para instalaciones nuevas. `seeds.sql` es idempotente y no contiene contraseñas.
 
 ### 5. Crear el administrador
 
@@ -109,11 +123,9 @@ C:\xampp\mysql\bin\mysql.exe -u root -p sigimo < database\seeds.sql
 composer db:admin
 ```
 
-El asistente solicita nombre, correo y contraseña, genera el hash y asigna el rol `Administrador` dentro de una transacción.
+### 6. Configurar Virtual Host
 
-### 6. Configurar el Virtual Host
-
-Agrega al final de `C:\xampp\apache\conf\extra\httpd-vhosts.conf`:
+Agrega a `C:\xampp\apache\conf\extra\httpd-vhosts.conf`:
 
 ```apache
 <VirtualHost *:80>
@@ -131,14 +143,14 @@ Agrega al final de `C:\xampp\apache\conf\extra\httpd-vhosts.conf`:
 </VirtualHost>
 ```
 
-Comprueba que `httpd.conf` incluya, sin `#` inicial:
+Comprueba en `httpd.conf`:
 
 ```apache
 LoadModule rewrite_module modules/mod_rewrite.so
 Include conf/extra/httpd-vhosts.conf
 ```
 
-Agrega en `C:\Windows\System32\drivers\etc\hosts`:
+Agrega a `C:\Windows\System32\drivers\etc\hosts`:
 
 ```text
 127.0.0.1 sigimo.test
@@ -150,37 +162,48 @@ Reinicia Apache y abre:
 http://sigimo.test/login
 ```
 
-## Actualización desde la etapa 03
+## Actualización desde la Etapa 04
 
 Conserva tu `.env` y la base existente. Después de reemplazar el código:
 
 ```powershell
+cd C:\xampp\htdocs\sigimo
 composer install
 composer dump-autoload -o
 ```
 
-Agrega a `.env`, si todavía no existen:
+Agrega a `.env`:
 
 ```dotenv
-CATALOG_DEFAULT_PER_PAGE=10
-CATALOG_MAX_PER_PAGE=100
+INVENTORY_DEFAULT_PER_PAGE=15
+INVENTORY_MAX_PER_PAGE=100
+MOVEMENT_MAX_ITEMS=100
+MOVEMENT_DEADLOCK_RETRIES=3
 ```
 
-Aplica la migración de índices y vuelve a ejecutar las semillas idempotentes:
+Aplica la migración:
 
 ```bat
-C:\xampp\mysql\bin\mysql.exe -u root -p sigimo < database\migrations\004_catalogs_ajax.sql
+C:\xampp\mysql\bin\mysql.exe -u root -p sigimo < database\migrations\005_inventory_movements.sql
+```
+
+Actualiza las semillas:
+
+```bat
 C:\xampp\mysql\bin\mysql.exe -u root -p sigimo < database\seeds.sql
 ```
 
-No vuelvas a ejecutar `schema.sql` sobre una base con información, porque recrea las tablas.
+No vuelvas a ejecutar `schema.sql` sobre una base con información.
 
 ## Verificación
+
+Sin MySQL:
 
 ```powershell
 composer check
 composer check:auth
 composer check:catalogs
+composer check:inventory
 composer test
 ```
 
@@ -190,245 +213,212 @@ Con MySQL activo:
 php bin/check.php --db
 php bin/check-auth.php --db
 php bin/check-catalogs.php --db
+php bin/check-inventory.php --db
 ```
 
 Resultados de las suites independientes de MySQL incluidas en esta entrega:
 
 - Seguridad: **28/28**.
 - Catálogos: **32/32**.
-- Pruebas rápidas de aplicación: **52/52**.
-- Total: **112 comprobaciones, 0 fallos**.
+- Inventario: **37/37**.
+- Pruebas rápidas: **62/62**.
+- Total: **159 comprobaciones, 0 fallos**.
 
-Las comprobaciones de persistencia real deben ejecutarse en XAMPP con `pdo_mysql`, MySQL/MariaDB y las migraciones aplicadas.
+Las operaciones persistentes, transacciones y pruebas de concurrencia deben ejecutarse en XAMPP con `pdo_mysql` y MySQL/MariaDB antes de marcarse como aprobadas.
 
-## Comandos disponibles
+## Comandos
 
 | Comando | Propósito |
 |---|---|
-| `composer install` | Valida la plataforma y genera el autoload PSR-4. |
-| `composer serve` | Inicia el servidor integrado de PHP para desarrollo. |
-| `composer check` | Comprueba los requisitos generales. |
-| `composer check:auth` | Comprueba autenticación, RBAC y bitácora. |
-| `composer check:catalogs` | Comprueba archivos, rutas, permisos, Fetch y SQL de catálogos. |
-| `composer test:security` | Ejecuta 28 pruebas de sesión, CSRF y contraseña. |
-| `composer test:catalogs` | Ejecuta 32 pruebas de validación, rutas y vistas. |
-| `composer test:smoke` | Ejecuta 52 pruebas rápidas de HTTP y Router. |
-| `composer test` | Ejecuta las tres suites anteriores. |
-| `composer app:key` | Genera una clave aleatoria para `APP_KEY`. |
+| `composer install` | Instala dependencias y genera autoload PSR-4. |
+| `composer serve` | Inicia el servidor integrado de PHP. |
+| `composer check` | Verifica requisitos generales. |
+| `composer check:auth` | Verifica autenticación, RBAC y bitácora. |
+| `composer check:catalogs` | Verifica catálogos y AJAX. |
+| `composer check:inventory` | Verifica archivos, SQL, rutas y controles de inventario. |
+| `composer test:security` | Ejecuta 28 pruebas de seguridad. |
+| `composer test:catalogs` | Ejecuta 32 pruebas de catálogos. |
+| `composer test:inventory` | Ejecuta 37 pruebas de inventario. |
+| `composer test:smoke` | Ejecuta 62 pruebas rápidas. |
+| `composer test` | Ejecuta las cuatro suites. |
+| `composer app:key` | Genera `APP_KEY`. |
 | `composer db:admin` | Crea un administrador seguro. |
-| `composer security:cleanup` | Elimina intentos de acceso antiguos. |
+| `composer security:cleanup` | Elimina intentos de login antiguos. |
 
-## Rutas web de catálogos
+## Navegación web principal
+
+| Ruta | Permiso | Propósito |
+|---|---|---|
+| `/categorias` | `categorias.ver` | Administrar categorías. |
+| `/productos` | `productos.ver` | Administrar productos. |
+| `/almacenes` | `almacenes.ver` | Administrar almacenes. |
+| `/existencias` | `existencias.ver` | Consultar inventario. |
+| `/movimientos` | `movimientos.ver` | Consultar historial. |
+| `/movimientos/nuevo?tipo=ENTRADA` | `movimientos.crear` | Registrar entrada. |
+| `/movimientos/nuevo?tipo=SALIDA` | `movimientos.crear` | Registrar salida. |
+| `/movimientos/nuevo?tipo=TRANSFERENCIA` | `movimientos.crear` | Registrar transferencia. |
+| `/kardex` | `kardex.ver` | Consultar Kardex. |
+
+## Endpoints de inventario
 
 | Método | Ruta | Permiso | Propósito |
 |---|---|---|---|
-| GET | `/categorias` | `categorias.ver` | Interfaz asíncrona de categorías. |
-| GET | `/productos` | `productos.ver` | Interfaz asíncrona de productos. |
-| GET | `/almacenes` | `almacenes.ver` | Interfaz asíncrona de almacenes. |
+| GET | `/api/existencias` | `existencias.ver` | Lista y resumen. |
+| GET | `/api/existencias/resumen` | `existencias.ver` | Resumen filtrado. |
+| GET | `/api/existencias/opciones` | `existencias.ver` | Opciones de filtro. |
+| GET | `/api/existencias/disponibilidad` | `movimientos.crear` | Stock del almacén origen. |
+| GET | `/api/kardex` | `kardex.ver` | Kardex paginado. |
 
-Estas páginas entregan el contenedor HTML. Los registros se obtienen y modifican mediante JSON.
+## Endpoints de movimientos
 
-## Endpoints JSON de categorías
+| Método | Ruta | Permiso | CSRF | Propósito |
+|---|---|---|---|---|
+| GET | `/api/movimientos` | `movimientos.ver` | No | Historial. |
+| GET | `/api/movimientos/opciones` | `movimientos.ver` o `movimientos.crear` | No | Opciones. |
+| GET | `/api/movimientos/{id}` | `movimientos.ver` | No | Detalle. |
+| POST | `/api/movimientos/entradas` | `movimientos.crear` | Sí | Confirmar entrada. |
+| POST | `/api/movimientos/salidas` | `movimientos.crear` | Sí | Confirmar salida. |
+| POST | `/api/movimientos/transferencias` | `movimientos.crear` | Sí | Confirmar transferencia. |
+| POST | `/api/movimientos/{id}/anulacion` | `movimientos.anular` | Sí | Crear compensación. |
 
-| Método | Ruta | Permiso | Resultado |
-|---|---|---|---|
-| GET | `/api/categorias` | `categorias.ver` | Lista paginada. |
-| GET | `/api/categorias/{id}` | `categorias.ver` | Detalle. |
-| POST | `/api/categorias` | `categorias.crear` + CSRF | Crear. |
-| PUT | `/api/categorias/{id}` | `categorias.editar` + CSRF | Editar. |
-| DELETE | `/api/categorias/{id}` | `categorias.eliminar` + CSRF | Desactivar. |
-| PUT | `/api/categorias/{id}/reactivar` | `categorias.eliminar` + CSRF | Reactivar. |
+## Ejemplo de movimiento
 
-## Endpoints JSON de productos
+```javascript
+const response = await fetch('/api/movimientos/transferencias', {
+    method: 'POST',
+    credentials: 'same-origin',
+    headers: {
+        'Accept': 'application/json',
+        'Content-Type': 'application/json',
+        'X-CSRF-Token': document.querySelector('meta[name="csrf-token"]').content,
+        'Idempotency-Key': crypto.randomUUID(),
+    },
+    body: JSON.stringify({
+        almacen_origen_id: 1,
+        almacen_destino_id: 2,
+        motivo: 'Reubicación operativa',
+        detalles: [
+            {producto_id: 1, cantidad: '2.000'}
+        ],
+    }),
+});
 
-| Método | Ruta | Permiso | Resultado |
-|---|---|---|---|
-| GET | `/api/productos` | `productos.ver` | Lista paginada. |
-| GET | `/api/productos/opciones` | `productos.ver` | Categorías y unidades. |
-| GET | `/api/productos/{id}` | `productos.ver` | Detalle. |
-| POST | `/api/productos` | `productos.crear` + CSRF | Crear. |
-| PUT | `/api/productos/{id}` | `productos.editar` + CSRF | Editar. |
-| DELETE | `/api/productos/{id}` | `productos.eliminar` + CSRF | Desactivar. |
-| PUT | `/api/productos/{id}/reactivar` | `productos.eliminar` + CSRF | Reactivar. |
+const payload = await response.json();
+```
 
-## Endpoints JSON de almacenes
-
-| Método | Ruta | Permiso | Resultado |
-|---|---|---|---|
-| GET | `/api/almacenes` | `almacenes.ver` | Lista paginada. |
-| GET | `/api/almacenes/opciones` | `almacenes.ver` | Responsables disponibles. |
-| GET | `/api/almacenes/{id}` | `almacenes.ver` | Detalle. |
-| POST | `/api/almacenes` | `almacenes.crear` + CSRF | Crear. |
-| PUT | `/api/almacenes/{id}` | `almacenes.editar` + CSRF | Editar. |
-| DELETE | `/api/almacenes/{id}` | `almacenes.eliminar` + CSRF | Desactivar. |
-| PUT | `/api/almacenes/{id}/reactivar` | `almacenes.eliminar` + CSRF | Reactivar. |
-
-## Parámetros de consulta
-
-Todos los listados aceptan:
+## Flujo transaccional
 
 ```text
-q
-status=all|active|inactive
-page
-per_page
+Solicitud autenticada
+  → permiso granular
+  → CSRF
+  → validación
+  → BEGIN
+  → bloquear almacenes y productos
+  → crear/bloquear existencias en orden estable
+  → generar folio
+  → insertar cabecera
+  → actualizar cantidades
+  → insertar detalles y snapshots
+  → registrar bitácora
+  → COMMIT
 ```
 
-Productos agrega:
+Ante error:
 
 ```text
-category_id
+ROLLBACK
 ```
 
-Almacenes agrega:
+## Concurrencia e idempotencia
 
-```text
-responsible_id
-```
+- `SELECT ... FOR UPDATE` serializa las filas afectadas.
+- Las salidas usan `cantidad >= :solicitada` en el `UPDATE`.
+- `CHECK (cantidad >= 0)` protege la tabla.
+- Los IDs se ordenan para reducir deadlocks.
+- Los errores MySQL 1205, 1213 y SQLSTATE 40001 se reintentan según configuración.
+- Los folios se generan con `folio_secuencias`, no con `MAX()`.
+- `UNIQUE (usuario_id, idempotency_key)` evita duplicados.
+- La repetición solo es válida si el contenido lógico coincide.
 
-Ejemplo:
+## Anulaciones
 
-```text
-GET /api/productos?q=cable&status=active&category_id=2&page=1&per_page=25
-```
+Los movimientos confirmados no se editan ni eliminan. Una anulación crea:
 
-## Contrato JSON
+- salida para revertir una entrada;
+- entrada para revertir una salida;
+- transferencia inversa para revertir una transferencia.
 
-Respuesta correcta:
+El original cambia a `ANULADO` y permanece relacionado con el compensatorio.
 
-```json
-{
-  "success": true,
-  "message": "Productos obtenidos correctamente.",
-  "data": {
-    "items": [],
-    "meta": {
-      "total": 0,
-      "page": 1,
-      "per_page": 10,
-      "last_page": 1,
-      "has_previous": false,
-      "has_next": false
-    }
-  },
-  "errors": []
-}
-```
+## Reglas principales
 
-Error de validación:
+- Una cantidad debe ser positiva.
+- Un producto no puede repetirse en el mismo movimiento.
+- Origen y destino deben ser diferentes.
+- Nuevas operaciones requieren productos, categorías y almacenes activos.
+- Las existencias nunca pueden ser negativas.
+- Una operación multiproducto confirma o revierte completa.
+- Solo puede existir una compensación por original.
+- Un compensatorio no puede anularse directamente.
+- El Kardex conserva originales y compensaciones.
+- El CRUD de productos nunca modifica `existencias`.
 
-```json
-{
-  "success": false,
-  "message": "Los datos proporcionados no son válidos.",
-  "data": null,
-  "errors": {
-    "sku": ["Ya existe un producto con ese SKU."]
-  }
-}
-```
-
-Códigos principales:
-
-- `200`: consulta, actualización, baja o reactivación correcta.
-- `201`: creación correcta.
-- `401`: sesión ausente o vencida.
-- `403`: permiso insuficiente o CSRF inválido.
-- `404`: registro inexistente.
-- `409`: conflicto con integridad o estado operativo.
-- `422`: validación de campos.
-- `500`: error interno controlado.
-
-## Reglas de negocio implementadas
-
-- El nombre de categoría es único.
-- El SKU se normaliza a mayúsculas y es único.
-- El código de almacén se normaliza a mayúsculas y es único.
-- Los precios y existencias mínimas no pueden ser negativos.
-- Un producto solo puede utilizar una categoría activa.
-- Un responsable de almacén debe ser un usuario activo.
-- No se realizan eliminaciones físicas.
-- Una categoría con productos activos no puede desactivarse.
-- Un producto con existencias no puede desactivarse.
-- Un almacén con existencias no puede desactivarse.
-- Un producto no puede reactivarse si su categoría permanece inactiva.
-- Un almacén no puede reactivarse con un responsable inactivo.
-- El CRUD de productos no modifica existencias.
-- Las mutaciones se ejecutan dentro de transacciones y se registran en bitácora.
-
-## Flujo AJAX seguro
-
-```text
-Página protegida por AuthMiddleware y PermissionMiddleware
-  -> catalog-crud.js
-  -> fetch() con Accept: application/json
-  -> credentials: same-origin
-  -> X-CSRF-Token en POST, PUT y DELETE
-  -> Router /api
-  -> AuthMiddleware
-  -> PermissionMiddleware
-  -> CsrfMiddleware
-  -> Controller API
-  -> Service con reglas y transacción
-  -> DAO con consultas preparadas
-  -> MySQL/MariaDB
-  -> Bitácora
-  -> JSON
-  -> actualización dinámica de tabla, mensajes y paginación
-```
-
-## Estructura añadida en la etapa 04
+## Estructura añadida en la Etapa 05
 
 ```text
 app/
 ├── Controllers/
 │   ├── Api/
-│   │   ├── AbstractApiController.php
-│   │   ├── CategoryController.php
-│   │   ├── ProductController.php
-│   │   └── WarehouseController.php
-│   └── Web/Catalogs/CatalogController.php
+│   │   ├── InventoryController.php
+│   │   └── MovementController.php
+│   └── Web/Inventory/InventoryController.php
 ├── DAO/
-│   ├── CategoryDAO.php
-│   ├── ProductDAO.php
-│   └── WarehouseDAO.php
+│   ├── InventoryDAO.php
+│   └── MovementDAO.php
+├── Helpers/Decimal.php
 ├── Services/
-│   ├── CategoryService.php
-│   ├── ProductService.php
-│   └── WarehouseService.php
-└── Validation/CatalogValidator.php
+│   ├── InventoryService.php
+│   └── MovementService.php
+└── Validation/InventoryValidator.php
 
-config/catalogs.php
-database/migrations/004_catalogs_ajax.sql
-public/assets/js/catalog-crud.js
-resources/views/catalogs/
-├── categories/index.php
-├── products/index.php
-└── warehouses/index.php
+config/inventory.php
+database/migrations/005_inventory_movements.sql
+public/assets/js/
+├── inventory-common.js
+├── inventory.js
+├── kardex.js
+├── movement-form.js
+└── movements.js
+resources/views/
+├── inventory/
+│   ├── index.php
+│   └── kardex.php
+└── movements/
+    ├── form.php
+    └── index.php
 ```
 
 ## Seguridad
 
-- El ocultamiento de botones solo mejora la interfaz; cada endpoint vuelve a comprobar el permiso.
-- Las mutaciones requieren sesión, permiso y token CSRF.
-- Los valores del cliente se validan nuevamente en PHP.
-- Los DAO utilizan PDO y consultas preparadas.
-- Los datos insertados dinámicamente en HTML se escapan antes de utilizar `innerHTML`.
-- Las bajas son lógicas y mantienen relaciones históricas.
-- Los errores internos y las credenciales no se devuelven al navegador.
-- En producción utiliza HTTPS, `APP_DEBUG=false`, cookies seguras y HSTS.
+- Cada ruta valida permisos en el servidor.
+- Las mutaciones exigen CSRF.
+- PDO usa consultas preparadas.
+- Los valores se escapan en PHP y JavaScript.
+- Los movimientos son inmutables.
+- La bitácora forma parte de la transacción.
+- Los errores internos no se muestran al usuario.
+- En producción usa HTTPS, `APP_DEBUG=false`, cookies seguras y HSTS.
 
 ## Documentación
 
-- `docs/01-analisis-diseno.md`
-- `docs/02-configuracion-arquitectura-base.md`
-- `docs/03-autenticacion-seguridad.md`
-- `docs/04-catalogos-ajax.md`
-- `docs/api/catalogos.md`
-- `docs/seguridad/04-catalogos-ajax.md`
-- `docs/pruebas/04-matriz-pruebas.md`
-- `docs/pruebas/04-resultados-verificacion.txt`
+- `docs/05-inventario-movimientos.md`
+- `docs/api/inventario-movimientos.md`
+- `docs/seguridad/05-inventario-concurrencia.md`
+- `docs/manual-usuario/05-inventario-movimientos.md`
+- `docs/pruebas/05-matriz-pruebas.md`
+- `docs/pruebas/05-resultados-verificacion.txt`
 
 ## Próxima etapa
 
-La etapa 05 implementará existencias, entradas, salidas, transferencias, bloqueo de registros, transacciones operativas y Kardex. El CRUD de productos continuará sin modificar cantidades directamente.
+La etapa 06 incorporará PHPMailer, recuperación y confirmación de contraseña por correo, además de un `CookieHelper` para preferencias no sensibles.

@@ -20,7 +20,7 @@
             <?php require dirname(__DIR__) . '/partials/alerts.php'; ?>
             <?= $content ?>
             <p class="text-center small text-secondary mt-4 mb-0">
-                Etapa 04 · Catálogos y AJAX · <?= $e($currentYear) ?>
+                Etapa 05 · Inventario y movimientos · <?= $e($currentYear) ?>
             </p>
         </div>
     </div>

@@ -5,6 +5,8 @@ declare(strict_types=1);
 use App\Controllers\Api\AuthController;
 use App\Controllers\Api\CategoryController;
 use App\Controllers\Api\HealthController;
+use App\Controllers\Api\InventoryController;
+use App\Controllers\Api\MovementController;
 use App\Controllers\Api\ProductController;
 use App\Controllers\Api\WarehouseController;
 use App\Core\Router;
@@ -70,6 +72,29 @@ return static function (Router $router): void {
             $router->put('/almacenes/{id}/reactivar', [WarehouseController::class, 'reactivate'], [...$warehouseState, CsrfMiddleware::class]);
             $router->put('/almacenes/{id}', [WarehouseController::class, 'update'], [...$warehouseEdit, CsrfMiddleware::class]);
             $router->delete('/almacenes/{id}', [WarehouseController::class, 'destroy'], [...$warehouseState, CsrfMiddleware::class]);
+
+
+            $inventoryView = [[PermissionMiddleware::class, ['permission' => 'existencias.ver']]];
+            $kardexView = [[PermissionMiddleware::class, ['permission' => 'kardex.ver']]];
+            $movementView = [[PermissionMiddleware::class, ['permission' => 'movimientos.ver']]];
+            $movementOptions = [[PermissionMiddleware::class, ['permission' => 'movimientos.ver|movimientos.crear']]];
+            $movementCreate = [[PermissionMiddleware::class, ['permission' => 'movimientos.crear']]];
+            $movementCancel = [[PermissionMiddleware::class, ['permission' => 'movimientos.anular']]];
+
+            // Rutas estáticas antes de los parámetros dinámicos.
+            $router->get('/existencias/opciones', [InventoryController::class, 'options'], $inventoryView);
+            $router->get('/existencias/resumen', [InventoryController::class, 'summary'], $inventoryView);
+            $router->get('/existencias/disponibilidad', [InventoryController::class, 'availability'], $movementCreate);
+            $router->get('/existencias', [InventoryController::class, 'index'], $inventoryView);
+            $router->get('/kardex', [InventoryController::class, 'kardex'], $kardexView);
+
+            $router->get('/movimientos/opciones', [MovementController::class, 'options'], $movementOptions);
+            $router->get('/movimientos', [MovementController::class, 'index'], $movementView);
+            $router->post('/movimientos/entradas', [MovementController::class, 'storeEntry'], [...$movementCreate, CsrfMiddleware::class]);
+            $router->post('/movimientos/salidas', [MovementController::class, 'storeExit'], [...$movementCreate, CsrfMiddleware::class]);
+            $router->post('/movimientos/transferencias', [MovementController::class, 'storeTransfer'], [...$movementCreate, CsrfMiddleware::class]);
+            $router->post('/movimientos/{id}/anulacion', [MovementController::class, 'cancel'], [...$movementCancel, CsrfMiddleware::class]);
+            $router->get('/movimientos/{id}', [MovementController::class, 'show'], $movementView);
         }, [NoCacheMiddleware::class, AuthMiddleware::class]);
     }, [RequestIdMiddleware::class, SessionMiddleware::class]);
 };

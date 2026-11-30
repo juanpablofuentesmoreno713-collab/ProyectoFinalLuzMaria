@@ -1,0 +1,86 @@
+SIGIMO 0.5.0 - Resultados de verificación de la Etapa 05
+Fecha: 2026-11-27 09:58:46 CST
+Entorno: Linux, PHP 8.4.24 CLI, Node.js 22.16.0
+
+1. ALCANCE EJECUTADO
+====================
+- Revisión de sintaxis de 133 archivos PHP: 0 errores.
+- Revisión de sintaxis de 5 archivos JavaScript de la Etapa 05: 0 errores.
+- Validación JSON de composer.json y composer.lock: correcta.
+- Suite de seguridad: 28 pruebas, 0 fallos.
+- Suite de catálogos: 32 pruebas, 0 fallos.
+- Suite de inventario: 37 pruebas, 0 fallos.
+- Suite rápida de aplicación: 62 pruebas, 0 fallos.
+- Total de comprobaciones automatizadas: 159, 0 fallos.
+
+2. VERIFICACIÓN ESTÁTICA DEL MÓDULO
+===================================
+Comando: php bin/check-inventory.php
+Resultado: 0 errores, 1 advertencia.
+Advertencia: la extensión pdo_mysql no está disponible en este entorno.
+
+Se detectaron correctamente:
+- tablas, columnas, índices y restricciones de la Etapa 05;
+- secuencias transaccionales de folios;
+- idempotencia por usuario;
+- snapshots de existencias;
+- rutas web y JSON;
+- permisos RBAC y CSRF;
+- bloqueos en orden determinista;
+- reintentos limitados de deadlock/lock timeout;
+- anulación compensatoria;
+- límite máximo de DECIMAL(15,3);
+- replay concurrente de anulaciones;
+- correcciones del cliente JavaScript.
+
+3. VERIFICACIÓN HTTP REAL SIN BASE DE DATOS
+============================================
+- GET /login: HTTP 200.
+- GET /existencias sin sesión: HTTP 302, Location: /login.
+- GET /movimientos sin sesión: HTTP 302, Location: /login.
+- GET /api/existencias sin sesión: HTTP 401 con contrato JSON.
+- GET /api/movimientos sin sesión: HTTP 401 con contrato JSON.
+- GET /api/kardex sin sesión: HTTP 401 con contrato JSON.
+- GET /assets/js/inventory-common.js: HTTP 200.
+- GET /assets/js/movement-form.js: HTTP 200.
+- GET /api/csrf: HTTP 200, token de 64 caracteres.
+- Content-Security-Policy presente.
+- X-Powered-By ausente.
+
+4. LIMITACIONES DEL ENTORNO
+===========================
+No se dispone de:
+- Composer instalado globalmente;
+- extensión pdo_mysql;
+- cliente ni servidor MySQL/MariaDB;
+- navegador gráfico.
+
+Para ejecutar las suites se utilizó temporalmente un autoloader PSR-4 equivalente.
+Ese archivo temporal no forma parte del entregable. En XAMPP debe ejecutarse
+"composer install" para generar vendor/autoload.php oficialmente.
+
+No se ejecutaron ni se marcan como aprobadas las pruebas persistentes de:
+- aplicación real de la migración 005;
+- entradas, salidas y transferencias contra MySQL;
+- rollback ante fallos inyectados;
+- movimientos simultáneos;
+- deadlocks y lock timeouts reales;
+- idempotencia bajo concurrencia real;
+- anulaciones compensatorias persistentes;
+- Kardex y valor referencial con datos reales;
+- escritura transaccional de bitácora;
+- pruebas funcionales completas en navegador.
+
+5. VERIFICACIÓN REQUERIDA EN XAMPP
+===================================
+Ejecutar:
+  composer install
+  composer dump-autoload -o
+  php bin/check.php --db
+  php bin/check-auth.php --db
+  php bin/check-catalogs.php --db
+  php bin/check-inventory.php --db
+  composer test
+
+Después deben realizarse los casos pendientes documentados en:
+  docs/pruebas/05-matriz-pruebas.md

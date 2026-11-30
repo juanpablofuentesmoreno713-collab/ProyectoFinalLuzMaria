@@ -28,7 +28,7 @@ final class SystemService
             'application' => [
                 'name' => (string) $this->config->get('app.name', 'SIGIMO'),
                 'environment' => (string) $this->config->get('app.environment', 'local'),
-                'version' => (string) $this->config->get('app.version', '0.4.0'),
+                'version' => (string) $this->config->get('app.version', '0.5.0'),
                 'php' => PHP_VERSION,
                 'status' => 'operational',
             ],

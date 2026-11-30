@@ -29,11 +29,14 @@
         "test": [
             "@test:security",
             "@test:catalogs",
+            "@test:inventory",
             "@test:smoke"
         ],
         "app:key": "@php bin/generate-key.php",
         "db:admin": "@php bin/create-admin.php",
-        "security:cleanup": "@php bin/cleanup-login-attempts.php"
+        "security:cleanup": "@php bin/cleanup-login-attempts.php",
+        "check:inventory": "@php bin/check-inventory.php",
+        "test:inventory": "@php bin/inventory-test.php"
     },
     "config": {
         "optimize-autoloader": true,

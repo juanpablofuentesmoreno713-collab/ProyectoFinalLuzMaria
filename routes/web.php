@@ -10,6 +10,7 @@ use App\Controllers\Web\AuthController;
 use App\Controllers\Web\Catalogs\CatalogController;
 use App\Controllers\Web\DashboardController;
 use App\Controllers\Web\HomeController;
+use App\Controllers\Web\Inventory\InventoryController;
 use App\Controllers\Web\ProfileController;
 use App\Core\Router;
 use App\Middleware\AuthMiddleware;
@@ -52,6 +53,20 @@ return static function (Router $router): void {
             ]);
             $router->get('/almacenes', [CatalogController::class, 'warehouses'], [
                 [PermissionMiddleware::class, ['permission' => 'almacenes.ver']],
+            ]);
+
+
+            $router->get('/existencias', [InventoryController::class, 'inventory'], [
+                [PermissionMiddleware::class, ['permission' => 'existencias.ver']],
+            ]);
+            $router->get('/movimientos', [InventoryController::class, 'movements'], [
+                [PermissionMiddleware::class, ['permission' => 'movimientos.ver']],
+            ]);
+            $router->get('/movimientos/nuevo', [InventoryController::class, 'createMovement'], [
+                [PermissionMiddleware::class, ['permission' => 'movimientos.crear']],
+            ]);
+            $router->get('/kardex', [InventoryController::class, 'kardex'], [
+                [PermissionMiddleware::class, ['permission' => 'kardex.ver']],
             ]);
 
             $router->group('/admin', static function (Router $router): void {

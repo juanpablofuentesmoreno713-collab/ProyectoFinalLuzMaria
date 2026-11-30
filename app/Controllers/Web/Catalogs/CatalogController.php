@@ -14,6 +14,7 @@ final class CatalogController extends AbstractWebController
     {
         return $this->render('catalogs/categories/index', [
             'pageTitle' => 'Categorías',
+            'pageScripts' => ['js/catalog-crud.js'],
         ]);
     }
 
@@ -21,6 +22,7 @@ final class CatalogController extends AbstractWebController
     {
         return $this->render('catalogs/products/index', [
             'pageTitle' => 'Productos',
+            'pageScripts' => ['js/catalog-crud.js'],
         ]);
     }
 
@@ -28,6 +30,7 @@ final class CatalogController extends AbstractWebController
     {
         return $this->render('catalogs/warehouses/index', [
             'pageTitle' => 'Almacenes',
+            'pageScripts' => ['js/catalog-crud.js'],
         ]);
     }
 }

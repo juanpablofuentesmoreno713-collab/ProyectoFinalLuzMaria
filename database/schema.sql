@@ -17,6 +17,7 @@ DROP TABLE IF EXISTS recuperaciones_password;
 DROP TABLE IF EXISTS evidencias;
 DROP TABLE IF EXISTS detalle_movimientos;
 DROP TABLE IF EXISTS movimientos;
+DROP TABLE IF EXISTS folio_secuencias;
 DROP TABLE IF EXISTS existencias;
 DROP TABLE IF EXISTS almacenes;
 DROP TABLE IF EXISTS productos;
@@ -169,7 +170,18 @@ CREATE TABLE existencias (
         ON UPDATE CASCADE ON DELETE RESTRICT,
     CONSTRAINT chk_existencias_cantidad CHECK (cantidad >= 0),
     INDEX idx_existencias_almacen_producto (almacen_id, producto_id),
-    INDEX idx_existencias_cantidad (cantidad)
+    INDEX idx_existencias_cantidad (cantidad),
+    INDEX idx_existencias_producto_cantidad (producto_id, cantidad),
+    INDEX idx_existencias_almacen_cantidad (almacen_id, cantidad)
+) ENGINE=InnoDB;
+
+CREATE TABLE folio_secuencias (
+    fecha DATE NOT NULL,
+    tipo ENUM('ENTRADA', 'SALIDA', 'TRANSFERENCIA', 'ANULACION') NOT NULL,
+    ultimo_numero INT UNSIGNED NOT NULL DEFAULT 1,
+    updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    PRIMARY KEY (fecha, tipo),
+    CONSTRAINT chk_folio_secuencias_numero CHECK (ultimo_numero > 0)
 ) ENGINE=InnoDB;
 
 CREATE TABLE movimientos (
@@ -187,7 +199,9 @@ CREATE TABLE movimientos (
     fecha_movimiento DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    idempotency_key VARCHAR(64) NULL,
     CONSTRAINT uq_movimientos_folio UNIQUE (folio),
+    CONSTRAINT uq_movimientos_usuario_idempotencia UNIQUE (usuario_id, idempotency_key),
     CONSTRAINT uq_movimientos_compensado UNIQUE (movimiento_compensado_id),
     CONSTRAINT fk_movimientos_origen
         FOREIGN KEY (almacen_origen_id) REFERENCES almacenes (id)
@@ -216,7 +230,8 @@ CREATE TABLE movimientos (
     INDEX idx_movimientos_usuario_fecha (usuario_id, fecha_movimiento),
     INDEX idx_movimientos_origen_fecha (almacen_origen_id, fecha_movimiento),
     INDEX idx_movimientos_destino_fecha (almacen_destino_id, fecha_movimiento),
-    INDEX idx_movimientos_estado (estado)
+    INDEX idx_movimientos_estado (estado),
+    INDEX idx_movimientos_tipo_estado_fecha (tipo, estado, fecha_movimiento)
 ) ENGINE=InnoDB;
 
 CREATE TABLE detalle_movimientos (
@@ -225,6 +240,10 @@ CREATE TABLE detalle_movimientos (
     producto_id BIGINT UNSIGNED NOT NULL,
     cantidad DECIMAL(15, 3) NOT NULL,
     precio_unitario_referencia DECIMAL(15, 2) NULL,
+    stock_origen_anterior DECIMAL(15, 3) NULL,
+    stock_origen_resultante DECIMAL(15, 3) NULL,
+    stock_destino_anterior DECIMAL(15, 3) NULL,
+    stock_destino_resultante DECIMAL(15, 3) NULL,
     created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     CONSTRAINT uq_detalle_movimiento_producto UNIQUE (movimiento_id, producto_id),
     CONSTRAINT fk_detalle_movimientos_movimiento
@@ -236,6 +255,18 @@ CREATE TABLE detalle_movimientos (
     CONSTRAINT chk_detalle_movimientos_cantidad CHECK (cantidad > 0),
     CONSTRAINT chk_detalle_movimientos_precio CHECK (
         precio_unitario_referencia IS NULL OR precio_unitario_referencia >= 0
+    ),
+    CONSTRAINT chk_detalle_stock_origen_anterior CHECK (
+        stock_origen_anterior IS NULL OR stock_origen_anterior >= 0
+    ),
+    CONSTRAINT chk_detalle_stock_origen_resultante CHECK (
+        stock_origen_resultante IS NULL OR stock_origen_resultante >= 0
+    ),
+    CONSTRAINT chk_detalle_stock_destino_anterior CHECK (
+        stock_destino_anterior IS NULL OR stock_destino_anterior >= 0
+    ),
+    CONSTRAINT chk_detalle_stock_destino_resultante CHECK (
+        stock_destino_resultante IS NULL OR stock_destino_resultante >= 0
     ),
     INDEX idx_detalle_producto_movimiento (producto_id, movimiento_id)
 ) ENGINE=InnoDB;

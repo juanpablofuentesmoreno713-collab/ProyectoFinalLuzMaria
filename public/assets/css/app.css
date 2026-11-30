@@ -179,3 +179,40 @@ code {
         border-radius: 0.375rem !important;
     }
 }
+
+/* Etapa 05: inventario y movimientos transaccionales. */
+#inventory-app table,
+#movements-app table,
+#kardex-app table {
+    min-width: 1050px;
+}
+
+#movement-form-app table {
+    min-width: 760px;
+}
+
+#movement-form-app [data-detail-row] .input-group-text {
+    min-width: 5.5rem;
+    justify-content: center;
+}
+
+#movement-form-app [data-product-meta] {
+    min-height: 1.25rem;
+}
+
+.font-monospace {
+    letter-spacing: 0.015em;
+}
+
+#movement-detail-body .table {
+    min-width: 850px;
+}
+
+@media (max-width: 575.98px) {
+    #inventory-app .card-body,
+    #movements-app .card-body,
+    #kardex-app .card-body,
+    #movement-form-app .card-body {
+        padding: 1rem;
+    }
+}

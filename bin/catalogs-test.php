@@ -148,9 +148,18 @@ $session->authenticate([
 ]);
 $csrf = new CsrfTokenManager($session);
 $view = new View($config, $basePath . '/resources/views', $session, $csrf);
-$productHtml = $view->render('catalogs/products/index', ['pageTitle' => 'Productos']);
-$categoryHtml = $view->render('catalogs/categories/index', ['pageTitle' => 'Categorías']);
-$warehouseHtml = $view->render('catalogs/warehouses/index', ['pageTitle' => 'Almacenes']);
+$productHtml = $view->render('catalogs/products/index', [
+    'pageTitle' => 'Productos',
+    'pageScripts' => ['js/catalog-crud.js'],
+]);
+$categoryHtml = $view->render('catalogs/categories/index', [
+    'pageTitle' => 'Categorías',
+    'pageScripts' => ['js/catalog-crud.js'],
+]);
+$warehouseHtml = $view->render('catalogs/warehouses/index', [
+    'pageTitle' => 'Almacenes',
+    'pageScripts' => ['js/catalog-crud.js'],
+]);
 $expect(str_contains($productHtml, 'data-api-url="/api/productos"'), 'La vista de productos expone su endpoint JSON');
 $expect(str_contains($productHtml, 'name="csrf-token"'), 'El layout publica el token CSRF para Fetch');
 $expect(str_contains($productHtml, 'Nuevo producto'), 'El botón de creación se muestra con el permiso correspondiente');

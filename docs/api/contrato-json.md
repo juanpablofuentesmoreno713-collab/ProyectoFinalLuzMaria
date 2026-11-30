@@ -55,7 +55,7 @@ Ejemplo con MySQL disponible:
     "application": {
       "name": "SIGIMO",
       "environment": "local",
-      "version": "0.4.0",
+      "version": "0.5.0",
       "php": "8.x",
       "status": "operational"
     },
@@ -69,4 +69,4 @@ Ejemplo con MySQL disponible:
 }
 ```
 
-Consulta `docs/api/autenticacion.md` para los endpoints de sesión.
+Consulta `docs/api/autenticacion.md`, `docs/api/catalogos.md` y `docs/api/inventario-movimientos.md` para los endpoints específicos.

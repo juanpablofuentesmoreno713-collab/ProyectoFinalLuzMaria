@@ -59,6 +59,47 @@ $catalogApiPayload = json_decode($catalogApi->body(), true);
 smokeExpect($catalogApi->status() === 401, 'La API de catálogos devuelve 401 sin sesión');
 smokeExpect(($catalogApiPayload['success'] ?? null) === false, 'El 401 de catálogos conserva el contrato JSON');
 
+$inventoryPage = $application->handle(Request::create('GET', '/existencias'));
+smokeExpect($inventoryPage->status() === 302, 'La página de existencias redirige sin autenticación');
+smokeExpect(($inventoryPage->headers()['Location'] ?? '') === '/login', 'Existencias redirige a /login');
+
+$movementPage = $application->handle(Request::create('GET', '/movimientos'));
+smokeExpect($movementPage->status() === 302, 'La página de movimientos redirige sin autenticación');
+smokeExpect(($movementPage->headers()['Location'] ?? '') === '/login', 'Movimientos redirige a /login');
+
+$inventoryApi = $application->handle(Request::create(
+    'GET',
+    '/api/existencias',
+    headers: ['Accept' => 'application/json']
+));
+$inventoryApiPayload = json_decode($inventoryApi->body(), true);
+smokeExpect($inventoryApi->status() === 401, 'La API de existencias devuelve 401 sin sesión');
+smokeExpect(($inventoryApiPayload['success'] ?? null) === false, 'El 401 de existencias conserva el contrato JSON');
+
+$movementApi = $application->handle(Request::create(
+    'GET',
+    '/api/movimientos',
+    headers: ['Accept' => 'application/json']
+));
+$movementApiPayload = json_decode($movementApi->body(), true);
+smokeExpect($movementApi->status() === 401, 'La API de movimientos devuelve 401 sin sesión');
+smokeExpect(($movementApiPayload['success'] ?? null) === false, 'El 401 de movimientos conserva el contrato JSON');
+
+$kardexApi = $application->handle(Request::create(
+    'GET',
+    '/api/kardex',
+    headers: ['Accept' => 'application/json']
+));
+smokeExpect($kardexApi->status() === 401, 'La API de Kardex devuelve 401 sin sesión');
+
+$movementMutation = $application->handle(Request::create(
+    'POST',
+    '/api/movimientos/entradas',
+    body: ['almacen_destino_id' => 1, 'detalles' => []],
+    headers: ['Accept' => 'application/json']
+));
+smokeExpect($movementMutation->status() === 401, 'Una mutación de inventario sin sesión devuelve 401 antes de procesar datos');
+
 $private = $application->handle(Request::create('GET', '/dashboard'));
 smokeExpect($private->status() === 302, 'Una ruta privada redirige sin autenticación');
 smokeExpect(($private->headers()['Location'] ?? '') === '/login', 'La ruta privada redirige a /login');
