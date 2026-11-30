@@ -15,7 +15,7 @@ final class AuditService
 {
     private const SENSITIVE_KEYS = [
         'password', 'password_hash', 'current_password', 'new_password',
-        'password_confirmation', 'token', '_token', 'authorization', 'cookie',
+        'password_confirmation', 'password_hash_pendiente', 'token', 'raw_token', '_token', 'authorization', 'cookie',
     ];
 
     public function __construct(

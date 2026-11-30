@@ -1,0 +1,84 @@
+SIGIMO 0.6.0 - Etapa 06: correo electrónico y cookies
+Fecha de verificación: 2026-11-27
+Entorno: contenedor Linux, PHP 8.4.24 CLI, Node.js 22.16.0
+
+1. SINTAXIS
+PHP: 157 archivos revisados, 0 errores.
+JavaScript: 9 archivos revisados con node --check, 0 errores.
+
+2. SUITES
+Seguridad:          28 pruebas, 0 fallos.
+Catálogos:          32 pruebas, 0 fallos.
+Inventario:         37 pruebas, 0 fallos.
+Correo y cookies:   39 pruebas, 0 fallos.
+Pruebas rápidas:    72 pruebas, 0 fallos.
+TOTAL:             208 pruebas, 0 fallos.
+
+3. VERIFICADOR DE CORREO
+Comando ejecutado con APP_KEY, APP_URL, remitente y transporte log de prueba:
+  php bin/check-mail.php
+
+Resultado:
+- Dependencia declarada: OK.
+- PHPMailer bloqueado en composer.lock: OK.
+- content-hash de composer.lock: OK.
+- OpenSSL: OK.
+- APP_KEY: OK.
+- APP_URL: OK.
+- Transporte log: OK.
+- Remitente: OK.
+- Directorio local: OK.
+- Migración/vistas/helper: OK.
+- 0 errores, 0 advertencias.
+
+4. TRANSPORTE LOCAL
+Comando:
+  php bin/send-test-email.php --to=persona@example.com
+
+Resultado:
+- mensaje aceptado por LogMailer;
+- archivo .eml creado;
+- destinatario, remitente, asunto, HTML y headers inspeccionados;
+- archivo temporal eliminado después de la prueba.
+
+5. HTTP REAL CON SERVIDOR INTEGRADO
+GET /login                                      -> 200
+GET /olvide-password                            -> 200
+GET /restablecer-password?token=invalido        -> 200 controlado
+GET /confirmar-cambio-password?token=invalido   -> 200 controlado
+GET /preferencias sin sesión                    -> 302 /login
+GET /api/preferencias sin sesión                -> 401 JSON
+GET /api/csrf                                   -> 200, token de 64 caracteres
+GET /assets/js/preferences.js                   -> 200
+GET /assets/js/theme.js                         -> 200
+CSP en respuestas dinámicas                     -> presente
+X-Powered-By                                    -> ausente
+
+6. LIMITACIONES DEL ENTORNO
+No disponibles:
+- Composer ejecutable;
+- acceso de red para instalar paquetes;
+- pdo_mysql;
+- cliente/servidor MySQL o MariaDB;
+- servidor SMTP o Mailpit;
+- navegador gráfico.
+
+Se utilizó un autoloader PSR-4 temporal exclusivamente para ejecutar las pruebas.
+Ese autoloader y el directorio vendor no forman parte del entregable final.
+
+composer.lock fue actualizado con los metadatos oficiales de PHPMailer v7.2.0 y su
+content-hash fue calculado, pero composer validate no pudo ejecutarse en este entorno.
+Debe verificarse con Composer 2 en XAMPP mediante:
+  composer validate --strict
+  composer install
+
+7. PRUEBAS NO DECLARADAS COMO APROBADAS
+- migración 006 sobre MySQL/MariaDB;
+- recuperación persistente;
+- transacciones y FOR UPDATE de tokens;
+- límites reales por correo/IP;
+- invalidación entre dos sesiones reales;
+- confirmación de cambio persistente;
+- entrega mediante PHPMailer a Mailpit;
+- entrega SMTP real con TLS;
+- pruebas completas en navegador.

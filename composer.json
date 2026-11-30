@@ -6,7 +6,9 @@
     "require": {
         "php": "^8.2",
         "ext-pdo": "*",
-        "ext-pdo_mysql": "*"
+        "ext-pdo_mysql": "*",
+        "ext-openssl": "*",
+        "phpmailer/phpmailer": "^7.0.0"
     },
     "autoload": {
         "psr-4": {
@@ -30,13 +32,18 @@
             "@test:security",
             "@test:catalogs",
             "@test:inventory",
+            "@test:mail-cookies",
             "@test:smoke"
         ],
         "app:key": "@php bin/generate-key.php",
         "db:admin": "@php bin/create-admin.php",
         "security:cleanup": "@php bin/cleanup-login-attempts.php",
         "check:inventory": "@php bin/check-inventory.php",
-        "test:inventory": "@php bin/inventory-test.php"
+        "test:inventory": "@php bin/inventory-test.php",
+        "check:mail": "@php bin/check-mail.php",
+        "test:mail-cookies": "@php bin/mail-cookies-test.php",
+        "mail:test": "@php bin/send-test-email.php",
+        "security:cleanup-password": "@php bin/cleanup-password-tokens.php"
     },
     "config": {
         "optimize-autoloader": true,

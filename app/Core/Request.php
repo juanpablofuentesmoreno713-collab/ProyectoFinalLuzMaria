@@ -24,6 +24,7 @@ final class Request
      * @param array<string, mixed> $body
      * @param array<string, string> $headers
      * @param array<string, mixed> $server
+     * @param array<string, string> $cookies
      */
     private function __construct(
         private readonly string $method,
@@ -32,7 +33,8 @@ final class Request
         private readonly array $body,
         private readonly array $headers,
         private readonly array $server,
-        private readonly string $rawBody = ''
+        private readonly string $rawBody = '',
+        private readonly array $cookies = []
     ) {
     }
 
@@ -68,7 +70,8 @@ final class Request
             $body,
             $headers,
             $server,
-            $rawBody
+            $rawBody,
+            is_array($_COOKIE) ? $_COOKIE : []
         );
     }
 
@@ -79,6 +82,7 @@ final class Request
      * @param array<string, mixed> $body
      * @param array<string, string> $headers
      * @param array<string, mixed> $server
+     * @param array<string, string> $cookies
      */
     public static function create(
         string $method,
@@ -87,7 +91,8 @@ final class Request
         array $body = [],
         array $headers = [],
         array $server = [],
-        string $basePath = ''
+        string $basePath = '',
+        array $cookies = []
     ): self {
         $path = parse_url($uri, PHP_URL_PATH) ?: '/';
         $uriQuery = parse_url($uri, PHP_URL_QUERY);
@@ -117,7 +122,8 @@ final class Request
             $body,
             $normalizedHeaders,
             $server,
-            ''
+            '',
+            $cookies
         );
     }
 
@@ -185,6 +191,27 @@ final class Request
     public function rawBody(): string
     {
         return $this->rawBody;
+    }
+
+    public function cookie(string $name, ?string $default = null): ?string
+    {
+        $value = $this->cookies[$name] ?? $default;
+
+        return is_string($value) ? $value : $default;
+    }
+
+    /** @return array<string, string> */
+    public function cookies(): array
+    {
+        $cookies = [];
+
+        foreach ($this->cookies as $name => $value) {
+            if (is_string($name) && is_string($value)) {
+                $cookies[$name] = $value;
+            }
+        }
+
+        return $cookies;
     }
 
     public function expectsJson(): bool

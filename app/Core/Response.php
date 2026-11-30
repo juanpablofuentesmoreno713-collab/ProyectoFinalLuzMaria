@@ -94,7 +94,10 @@ final class Response
             http_response_code($this->status);
 
             foreach ($this->headers as $name => $value) {
-                header("{$name}: {$value}", true);
+                // Set-Cookie admite varias líneas. No reemplazamos la cookie de
+                // sesión que PHP pudo emitir durante session_start().
+                $replace = strtolower($name) !== 'set-cookie';
+                header("{$name}: {$value}", $replace);
             }
         }
 

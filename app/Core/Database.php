@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Core;
 
+use DateTimeImmutable;
+use DateTimeZone;
 use App\Helpers\Logger;
 use PDO;
 use PDOException;
@@ -54,14 +56,16 @@ final class Database
         ];
 
         try {
-            $this->connection = new PDO(
+            $connection = new PDO(
                 $dsn,
                 (string) $this->config->get('database.username', 'root'),
                 (string) $this->config->get('database.password', ''),
                 $options
             );
-        } catch (PDOException $exception) {
-            $this->logger->error('No fue posible establecer la conexión con la base de datos.', [
+            $this->configureTimezone($connection);
+            $this->connection = $connection;
+        } catch (Throwable $exception) {
+            $this->logger->error('No fue posible establecer o configurar la conexión con la base de datos.', [
                 'driver' => $driver,
                 'host' => $host,
                 'port' => $port,
@@ -74,6 +78,38 @@ final class Database
         }
 
         return $this->connection;
+    }
+
+    /**
+     * Sincroniza NOW() de MySQL con la zona utilizada por PHP. Se usa un
+     * desfase numérico para no depender de que el servidor tenga cargadas las
+     * tablas de zonas horarias de IANA.
+     */
+    private function configureTimezone(PDO $pdo): void
+    {
+        $configured = trim((string) $this->config->get('database.timezone', ''));
+
+        if ($configured === '') {
+            $timezoneName = (string) $this->config->get('app.timezone', 'America/Mexico_City');
+
+            try {
+                $timezone = new DateTimeZone($timezoneName);
+            } catch (Throwable $exception) {
+                throw new RuntimeException('APP_TIMEZONE no es una zona horaria válida.', 0, $exception);
+            }
+
+            $configured = (new DateTimeImmutable('now', $timezone))->format('P');
+        }
+
+        if (preg_match('/^(?:[+-](?:0\d|1[0-3]):[0-5]\d|\+14:00)$/', $configured) !== 1) {
+            throw new RuntimeException('DB_TIMEZONE debe usar un desfase como -06:00 o +00:00.');
+        }
+
+        $quoted = $pdo->quote($configured);
+
+        if (!is_string($quoted) || $pdo->exec('SET time_zone = ' . $quoted) === false) {
+            throw new RuntimeException('No fue posible configurar la zona horaria de la sesión MySQL.');
+        }
     }
 
     /**

@@ -13,6 +13,8 @@
 !/storage/temp/.gitkeep
 /storage/exports/*
 !/storage/exports/.gitkeep
+/storage/mail/*
+!/storage/mail/.gitkeep
 
 # Cobertura y pruebas
 /.phpunit.cache/

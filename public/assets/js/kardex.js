@@ -18,6 +18,9 @@ document.addEventListener("DOMContentLoaded", () => {
         date_from: document.querySelector("#kardex-from"),
         date_to: document.querySelector("#kardex-to"),
     };
+    const configuredPerPage = Number(root.dataset.preferredPerPage ?? "15");
+    const preferredPerPage = [10, 15, 25, 50, 100].includes(configuredPerPage) ? configuredPerPage : 15;
+    const preferredWarehouse = root.dataset.lastWarehouseId ?? "";
     let page = Number(ui.queryValue("page", "1")) || 1;
     let controller = null;
 
@@ -27,7 +30,8 @@ document.addEventListener("DOMContentLoaded", () => {
 
     function restoreQuery() {
         Object.entries(fields).forEach(([key, field]) => {
-            const value = ui.queryValue(key, field?.value ?? "");
+            const defaultValue = key === "warehouse_id" ? preferredWarehouse : (field?.value ?? "");
+            const value = ui.queryValue(key, defaultValue);
             if (field instanceof HTMLInputElement) field.value = value;
             if (field instanceof HTMLSelectElement && [...field.options].some((option) => option.value === value)) {
                 field.value = value;
@@ -90,7 +94,7 @@ document.addEventListener("DOMContentLoaded", () => {
         ui.clearAlert(alert);
         if (body) body.innerHTML = '<tr><td colspan="8" class="text-center text-secondary py-5"><span class="spinner-border spinner-border-sm me-2"></span>Cargando Kardex…</td></tr>';
         const url = new URL(root.dataset.kardexUrl ?? "/api/kardex", location.origin);
-        Object.entries({...current, page, per_page: 25}).forEach(([key, value]) => {
+        Object.entries({...current, page, per_page: preferredPerPage}).forEach(([key, value]) => {
             if (value !== "" && value !== "all") url.searchParams.set(key, String(value));
         });
         ui.setQuery({...current, page});

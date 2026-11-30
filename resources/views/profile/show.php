@@ -33,8 +33,9 @@
 
     <div class="col-lg-6">
         <div class="card border-0 shadow-sm h-100">
-            <div class="card-header bg-white py-3"><h2 class="h5 mb-0">Cambiar contraseña</h2></div>
+            <div class="card-header bg-white py-3"><h2 class="h5 mb-0">Solicitar cambio de contraseña</h2></div>
             <div class="card-body">
+                <p class="text-secondary">Después de validar la contraseña actual, SIGIMO enviará un enlace de confirmación al correo de la cuenta.</p>
                 <form action="<?= $e($url('/perfil/password')) ?>" method="post" novalidate>
                     <input type="hidden" name="_method" value="PUT">
                     <input type="hidden" name="_token" value="<?= $e($csrfToken) ?>">
@@ -54,7 +55,7 @@
                         <input type="password" class="form-control <?= $firstError('password_confirmation') ? 'is-invalid' : '' ?>" id="password_confirmation" name="password_confirmation" autocomplete="new-password" required>
                         <?php if ($firstError('password_confirmation')): ?><div class="invalid-feedback"><?= $e($firstError('password_confirmation')) ?></div><?php endif; ?>
                     </div>
-                    <button class="btn btn-outline-primary" type="submit">Actualizar contraseña</button>
+                    <button class="btn btn-outline-primary" type="submit">Enviar enlace de confirmación</button>
                 </form>
             </div>
         </div>

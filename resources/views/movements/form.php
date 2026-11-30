@@ -18,6 +18,8 @@ $endpoint = match ($movementType) {
     data-options-url="<?= $e($url('/api/movimientos/opciones')) ?>"
     data-availability-url="<?= $e($url('/api/existencias/disponibilidad')) ?>"
     data-history-url="<?= $e($url('/movimientos')) ?>"
+    data-preferences-url="<?= $e($url('/api/preferencias')) ?>"
+    data-last-warehouse-id="<?= $e($preferences['last_warehouse_id'] ?? '') ?>"
 >
     <div class="d-flex flex-wrap justify-content-between align-items-start gap-3 mb-4">
         <div>

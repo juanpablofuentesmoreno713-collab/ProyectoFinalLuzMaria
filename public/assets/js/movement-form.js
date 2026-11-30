@@ -19,12 +19,34 @@ document.addEventListener("DOMContentLoaded", () => {
     let warehouses = [];
     let availability = new Map();
     let idempotencyKey = null;
+    const preferredWarehouse = root.dataset.lastWarehouseId ?? "";
 
     const isSelect = (value) => value instanceof HTMLSelectElement;
 
     function warehouseOptions(select) {
         if (!isSelect(select)) return;
         ui.fillSelect(select, warehouses, (item) => item.id, (item) => `${item.codigo} · ${item.nombre}`, "Selecciona un almacén");
+    }
+
+    function selectPreferredWarehouse() {
+        if (preferredWarehouse === "") return;
+        const target = type === "ENTRADA" ? destination : origin;
+        if (isSelect(target) && [...target.options].some((option) => option.value === preferredWarehouse)) {
+            target.value = preferredWarehouse;
+        }
+        updateDestinationRestrictions();
+    }
+
+    async function persistLastWarehouse(value) {
+        if (!value) return;
+        try {
+            await ui.api(root.dataset.preferencesUrl ?? "/api/preferencias", {
+                method: "PUT",
+                body: {last_warehouse_id: Number(value)},
+            });
+        } catch (error) {
+            console.warn("No fue posible guardar el último almacén seleccionado.", error);
+        }
     }
 
     function productOptions(select, current = "") {
@@ -223,7 +245,9 @@ document.addEventListener("DOMContentLoaded", () => {
             warehouses = payload.data?.warehouses ?? [];
             warehouseOptions(origin);
             warehouseOptions(destination);
+            selectPreferredWarehouse();
             addRow();
+            await loadAvailability();
         } catch (error) {
             ui.showAlert(alert, "danger", ui.errorMessage(error));
             if (submitButton instanceof HTMLButtonElement) submitButton.disabled = true;
@@ -232,9 +256,13 @@ document.addEventListener("DOMContentLoaded", () => {
 
     origin?.addEventListener("change", async () => {
         updateDestinationRestrictions();
+        if (type !== "ENTRADA") void persistLastWarehouse(origin.value);
         await loadAvailability();
     });
-    destination?.addEventListener("change", updateDestinationRestrictions);
+    destination?.addEventListener("change", () => {
+        updateDestinationRestrictions();
+        if (type === "ENTRADA") void persistLastWarehouse(destination.value);
+    });
     addButton?.addEventListener("click", () => addRow());
 
     form?.addEventListener("submit", async (event) => {

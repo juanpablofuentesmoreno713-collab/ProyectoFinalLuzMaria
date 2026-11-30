@@ -11,6 +11,8 @@ use App\Controllers\Web\Catalogs\CatalogController;
 use App\Controllers\Web\DashboardController;
 use App\Controllers\Web\HomeController;
 use App\Controllers\Web\Inventory\InventoryController;
+use App\Controllers\Web\PasswordController;
+use App\Controllers\Web\PreferenceController;
 use App\Controllers\Web\ProfileController;
 use App\Core\Router;
 use App\Middleware\AuthMiddleware;
@@ -30,6 +32,12 @@ return static function (Router $router): void {
             GuestMiddleware::class,
             CsrfMiddleware::class,
         ]);
+        $router->get('/olvide-password', [PasswordController::class, 'showForgot'], [NoCacheMiddleware::class, GuestMiddleware::class]);
+        $router->post('/olvide-password', [PasswordController::class, 'requestReset'], [NoCacheMiddleware::class, GuestMiddleware::class, CsrfMiddleware::class]);
+        $router->get('/restablecer-password', [PasswordController::class, 'showReset'], [NoCacheMiddleware::class]);
+        $router->post('/restablecer-password', [PasswordController::class, 'reset'], [NoCacheMiddleware::class, CsrfMiddleware::class]);
+        $router->get('/confirmar-cambio-password', [PasswordController::class, 'showChangeConfirmation'], [NoCacheMiddleware::class]);
+        $router->post('/confirmar-cambio-password', [PasswordController::class, 'confirmChange'], [NoCacheMiddleware::class, CsrfMiddleware::class]);
 
         $router->group('', static function (Router $router): void {
             $router->get('/dashboard', [DashboardController::class, 'index'], [
@@ -37,6 +45,7 @@ return static function (Router $router): void {
             ]);
             $router->post('/logout', [AuthController::class, 'logout'], [CsrfMiddleware::class]);
             $router->get('/perfil', [ProfileController::class, 'show']);
+            $router->get('/preferencias', [PreferenceController::class, 'index']);
             $router->put('/perfil', [ProfileController::class, 'update'], [CsrfMiddleware::class]);
             $router->put('/perfil/password', [ProfileController::class, 'changePassword'], [CsrfMiddleware::class]);
             $router->get('/diagnostico', [HomeController::class, 'diagnostic'], [

@@ -5,13 +5,11 @@ declare(strict_types=1);
 namespace App\Services;
 
 use App\Core\Config;
-use App\Core\Database;
 use App\Core\Request;
 use App\Core\SessionManager;
 use App\DAO\LoginAttemptDAO;
 use App\DAO\UserDAO;
 use App\DTO\AuthenticationResult;
-use App\Exceptions\ValidationException;
 use App\Security\CsrfTokenManager;
 use App\Security\PasswordPolicy;
 use DateTimeImmutable;
@@ -31,7 +29,6 @@ final class AuthService
         private readonly SessionManager $session,
         private readonly CsrfTokenManager $csrf,
         private readonly PasswordPolicy $passwordPolicy,
-        private readonly Database $database,
         private readonly Config $config
     ) {
     }
@@ -191,6 +188,19 @@ final class AuthService
             return null;
         }
 
+        $sessionVersion = (int) ($sessionUser['session_version'] ?? 1);
+        $databaseVersion = (int) ($profile['session_version'] ?? 1);
+
+        if ($sessionVersion !== $databaseVersion) {
+            $this->session->logout();
+            $this->csrf->rotate();
+            $this->resolvedUser = null;
+            $this->userResolved = true;
+            $this->session->flash('error', 'Tu sesión fue invalidada después de un cambio de contraseña.');
+
+            return null;
+        }
+
         $this->session->updateAuthenticatedUser($profile);
         $this->resolvedUser = $profile;
         $this->userResolved = true;
@@ -211,71 +221,6 @@ final class AuthService
         $this->userResolved = false;
 
         return $this->currentUser(true);
-    }
-
-    public function changePassword(
-        int $userId,
-        string $currentPassword,
-        string $newPassword,
-        string $confirmation,
-        Request $request
-    ): void {
-        $errors = [];
-        $user = $this->userDAO->findById($userId);
-
-        if ($user === null || !(bool) $user['activo']) {
-            throw new ValidationException(['current_password' => ['La cuenta ya no está disponible.']]);
-        }
-
-        if (!password_verify($currentPassword, (string) $user['password_hash'])) {
-            $errors['current_password'][] = 'La contraseña actual no es correcta.';
-        }
-
-        if (!hash_equals($newPassword, $confirmation)) {
-            $errors['password_confirmation'][] = 'La confirmación no coincide.';
-        }
-
-        foreach ($this->passwordPolicy->validate($newPassword, (string) $user['email'], (string) $user['nombre']) as $error) {
-            $errors['password'][] = $error;
-        }
-
-        if (password_verify($newPassword, (string) $user['password_hash'])) {
-            $errors['password'][] = 'La nueva contraseña debe ser diferente de la actual.';
-        }
-
-        if ($errors !== []) {
-            $this->auditService->record(
-                $userId,
-                'autenticacion',
-                'cambio_password_fallido',
-                'usuarios',
-                $userId,
-                'No se completó el cambio de contraseña.',
-                [],
-                $request
-            );
-            throw new ValidationException($errors);
-        }
-
-        $this->database->transaction(function (\PDO $pdo) use ($userId, $newPassword, $request): void {
-            $this->userDAO->updatePassword($userId, $this->passwordPolicy->hash($newPassword), $pdo);
-            $this->auditService->record(
-                $userId,
-                'autenticacion',
-                'password_actualizado',
-                'usuarios',
-                $userId,
-                'El usuario actualizó su contraseña desde el perfil.',
-                [],
-                $request,
-                $pdo,
-                true
-            );
-        });
-
-        $this->session->regenerate();
-        $this->csrf->rotate();
-        $this->refreshCurrentUser();
     }
 
     private function dummyHash(): string

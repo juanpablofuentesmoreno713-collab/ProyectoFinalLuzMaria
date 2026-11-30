@@ -216,3 +216,22 @@ code {
         padding: 1rem;
     }
 }
+
+/* Etapa 06: preferencias de visualización. */
+.density-compact .table > :not(caption) > * > * {
+    padding-top: .35rem;
+    padding-bottom: .35rem;
+}
+
+.density-compact .card-body {
+    padding-top: .8rem;
+    padding-bottom: .8rem;
+}
+
+[data-bs-theme="dark"] .sidebar-link {
+    color: var(--bs-body-color);
+}
+
+[data-bs-theme="dark"] .sidebar-link:hover {
+    background: rgba(255, 255, 255, .08);
+}

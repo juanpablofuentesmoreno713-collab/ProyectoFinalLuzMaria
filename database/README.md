@@ -2,7 +2,7 @@
 
 ## 1. Instalación nueva
 
-1. `schema.sql`: crea la base `sigimo` y sus 16 tablas.
+1. `schema.sql`: crea la base `sigimo` y sus 17 tablas.
 2. `seeds.sql`: registra roles, permisos, asociaciones, categoría, almacén y producto inicial.
 3. `php bin/create-admin.php`: crea el administrador con contraseña protegida.
 
@@ -11,7 +11,7 @@ C:\xampp\mysql\bin\mysql.exe -u root -p < database\schema.sql
 C:\xampp\mysql\bin\mysql.exe -u root -p sigimo < database\seeds.sql
 ```
 
-Las 16 tablas son:
+Las 17 tablas son:
 
 ```text
 usuarios
@@ -28,13 +28,14 @@ movimientos
 detalle_movimientos
 evidencias
 recuperaciones_password
+solicitudes_password
 intentos_login
 bitacora
 ```
 
 ## 2. Actualización incremental
 
-No ejecutes `schema.sql` sobre una base con datos. Aplica únicamente las migraciones posteriores a la versión instalada y, al final, las semillas idempotentes.
+No ejecutes `schema.sql` sobre una base con datos. Aplica únicamente las migraciones posteriores a la versión instalada y, al final, las semillas idempotentes cuando la etapa agregue roles o permisos.
 
 ### Desde la Etapa 02
 
@@ -42,6 +43,7 @@ No ejecutes `schema.sql` sobre una base con datos. Aplica únicamente las migrac
 C:\xampp\mysql\bin\mysql.exe -u root -p sigimo < database\migrations\003_auth_security.sql
 C:\xampp\mysql\bin\mysql.exe -u root -p sigimo < database\migrations\004_catalogs_ajax.sql
 C:\xampp\mysql\bin\mysql.exe -u root -p sigimo < database\migrations\005_inventory_movements.sql
+C:\xampp\mysql\bin\mysql.exe -u root -p sigimo < database\migrations\006_mail_cookies.sql
 C:\xampp\mysql\bin\mysql.exe -u root -p sigimo < database\seeds.sql
 ```
 
@@ -50,6 +52,7 @@ C:\xampp\mysql\bin\mysql.exe -u root -p sigimo < database\seeds.sql
 ```bat
 C:\xampp\mysql\bin\mysql.exe -u root -p sigimo < database\migrations\004_catalogs_ajax.sql
 C:\xampp\mysql\bin\mysql.exe -u root -p sigimo < database\migrations\005_inventory_movements.sql
+C:\xampp\mysql\bin\mysql.exe -u root -p sigimo < database\migrations\006_mail_cookies.sql
 C:\xampp\mysql\bin\mysql.exe -u root -p sigimo < database\seeds.sql
 ```
 
@@ -57,7 +60,15 @@ C:\xampp\mysql\bin\mysql.exe -u root -p sigimo < database\seeds.sql
 
 ```bat
 C:\xampp\mysql\bin\mysql.exe -u root -p sigimo < database\migrations\005_inventory_movements.sql
+C:\xampp\mysql\bin\mysql.exe -u root -p sigimo < database\migrations\006_mail_cookies.sql
 C:\xampp\mysql\bin\mysql.exe -u root -p sigimo < database\seeds.sql
+```
+
+### Desde la Etapa 05
+
+```bat
+C:\xampp\mysql\bin\mysqldump.exe -u root -p --single-transaction sigimo > sigimo_antes_etapa06.sql
+C:\xampp\mysql\bin\mysql.exe -u root -p sigimo < database\migrations\006_mail_cookies.sql
 ```
 
 ## 3. Propósito de las migraciones
@@ -83,7 +94,40 @@ Estructura y ajustes de autenticación, sesiones, roles, permisos y bitácora.
 
 Los movimientos anteriores a esta migración conservarán snapshots nulos porque no es posible reconstruir de manera confiable el saldo exacto de cada instante a partir del estado actual.
 
-## 4. Integridad operativa
+### `006_mail_cookies.sql`
+
+- Agrega `usuarios.session_version` para invalidar sesiones anteriores después de cambiar la contraseña.
+- Amplía `recuperaciones_password` con el tipo de token, hash pendiente, IP, agente de usuario, revocación y fecha de actualización.
+- Crea `solicitudes_password` para limitar solicitudes por hash de correo, IP, tipo y ventana temporal.
+- Agrega índices para consultar tokens activos y realizar limpieza periódica.
+- Agrega restricciones para distinguir recuperación y confirmación desde el perfil.
+- No guarda tokens originales ni contraseñas en texto plano.
+- Puede volver a ejecutarse sin duplicar columnas, índices o restricciones.
+
+## 4. Integridad de tokens y sesiones
+
+### Tokens de contraseña
+
+```sql
+UNIQUE (token_hash)
+CHECK (
+  (tipo = 'RECUPERACION' AND password_hash_pendiente IS NULL)
+  OR
+  (tipo = 'CAMBIO_CONFIRMACION' AND password_hash_pendiente IS NOT NULL)
+)
+```
+
+La base almacena únicamente el HMAC del token. El valor original se entrega una vez dentro del enlace de correo.
+
+### Sesiones
+
+```sql
+CHECK (session_version > 0)
+```
+
+Cada cambio de contraseña incrementa `session_version`; las sesiones que conservan una versión anterior se cierran en su siguiente solicitud.
+
+## 5. Integridad operativa
 
 ### Existencias
 
@@ -119,7 +163,7 @@ Los cuatro snapshots son nulos cuando no aplican y nunca pueden ser negativos.
 
 `folio_secuencias` usa clave primaria `(fecha, tipo)`. Se actualiza dentro de la misma transacción que el movimiento.
 
-## 5. InnoDB y transacciones
+## 6. InnoDB y transacciones
 
 Las tablas operativas usan InnoDB. SIGIMO utiliza:
 
@@ -134,7 +178,7 @@ COMMIT o ROLLBACK
 
 No cambies el motor a MyISAM porque perderías transacciones y bloqueos de filas.
 
-## 6. Comprobación
+## 7. Comprobación
 
 ```sql
 USE sigimo;
@@ -144,6 +188,8 @@ SHOW CREATE TABLE existencias;
 SHOW CREATE TABLE movimientos;
 SHOW CREATE TABLE detalle_movimientos;
 SHOW CREATE TABLE folio_secuencias;
+SHOW CREATE TABLE recuperaciones_password;
+SHOW CREATE TABLE solicitudes_password;
 
 SELECT clave
 FROM permisos
@@ -165,19 +211,20 @@ Verificación automatizada:
 
 ```powershell
 php bin/check-inventory.php --db
+php bin/check-mail.php --db
 ```
 
-## 7. Respaldo antes de migrar
+## 8. Respaldo antes de migrar
 
 Realiza un respaldo:
 
 ```bat
-C:\xampp\mysql\bin\mysqldump.exe -u root -p --single-transaction sigimo > sigimo_antes_etapa05.sql
+C:\xampp\mysql\bin\mysqldump.exe -u root -p --single-transaction sigimo > sigimo_antes_etapa06.sql
 ```
 
 Restaura en una base de prueba antes de aplicar la migración en un entorno con información importante.
 
-## 8. Seguridad
+## 9. Seguridad
 
 Los SQL no contienen contraseñas ni credenciales reales. El administrador se crea mediante PHP y `password_hash()`.
 

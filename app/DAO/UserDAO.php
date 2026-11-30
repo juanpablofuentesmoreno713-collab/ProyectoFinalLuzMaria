@@ -13,7 +13,7 @@ final class UserDAO extends AbstractDAO
     {
         $statement = $this->pdo()->prepare(
             'SELECT id, nombre, email, password_hash, activo, ultimo_acceso_at,
-                    password_cambiado_at, created_at, updated_at
+                    password_cambiado_at, session_version, created_at, updated_at
              FROM usuarios
              WHERE email = :email
              LIMIT 1'
@@ -29,7 +29,7 @@ final class UserDAO extends AbstractDAO
     {
         $statement = $this->pdo()->prepare(
             'SELECT id, nombre, email, password_hash, activo, ultimo_acceso_at,
-                    password_cambiado_at, created_at, updated_at
+                    password_cambiado_at, session_version, created_at, updated_at
              FROM usuarios
              WHERE id = :id
              LIMIT 1'
@@ -46,7 +46,7 @@ final class UserDAO extends AbstractDAO
     {
         $statement = $pdo->prepare(
             'SELECT id, nombre, email, password_hash, activo, ultimo_acceso_at,
-                    password_cambiado_at, created_at, updated_at
+                    password_cambiado_at, session_version, created_at, updated_at
              FROM usuarios
              WHERE id = :id
              LIMIT 1
@@ -63,7 +63,7 @@ final class UserDAO extends AbstractDAO
     public function findAccessProfileById(int $id): ?array
     {
         $statement = $this->pdo()->prepare(
-            'SELECT id, nombre, email, activo, ultimo_acceso_at, password_cambiado_at
+            'SELECT id, nombre, email, activo, ultimo_acceso_at, password_cambiado_at, session_version
              FROM usuarios
              WHERE id = :id
              LIMIT 1'
@@ -78,6 +78,7 @@ final class UserDAO extends AbstractDAO
 
         $user['id'] = (int) $user['id'];
         $user['activo'] = (bool) $user['activo'];
+        $user['session_version'] = (int) ($user['session_version'] ?? 1);
         $user['roles'] = $this->roleNames($id);
         $user['role_ids'] = $this->roleIds($id);
         $user['permissions'] = $this->permissionKeys($id);
@@ -96,6 +97,7 @@ final class UserDAO extends AbstractDAO
 
         $user['id'] = (int) $user['id'];
         $user['activo'] = (bool) $user['activo'];
+        $user['session_version'] = (int) ($user['session_version'] ?? 1);
         $user['roles'] = $this->roleNames($id, false);
         $user['role_ids'] = $this->roleIds($id, false);
         $user['permissions'] = $this->permissionKeys($id);
@@ -231,7 +233,8 @@ final class UserDAO extends AbstractDAO
     {
         $statement = $pdo->prepare(
             'UPDATE usuarios
-             SET password_hash = :password_hash, password_cambiado_at = NOW()
+             SET password_hash = :password_hash, password_cambiado_at = NOW(),
+                 session_version = session_version + 1
              WHERE id = :id'
         );
         $statement->execute(['id' => $id, 'password_hash' => $passwordHash]);

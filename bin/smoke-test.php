@@ -45,6 +45,37 @@ smokeExpect($login->status() === 200, 'GET /login devuelve 200');
 smokeExpect(str_contains($login->body(), 'Iniciar sesión'), 'La pantalla de acceso se renderiza');
 smokeExpect(str_contains($login->body(), 'name="_token"'), 'El formulario contiene token CSRF');
 smokeExpect(str_contains((string) ($login->headers()['Cache-Control'] ?? ''), 'no-store'), 'La pantalla de acceso no se almacena en caché');
+smokeExpect(str_contains($login->body(), '/olvide-password'), 'El login enlaza el flujo de recuperación de contraseña');
+smokeExpect(str_contains($login->body(), 'data-theme-preference="auto"'), 'El layout público incluye la preferencia de tema');
+
+$forgot = $application->handle(Request::create('GET', '/olvide-password'));
+smokeExpect($forgot->status() === 200, 'GET /olvide-password devuelve 200');
+smokeExpect(str_contains($forgot->body(), 'la respuesta será la misma'), 'La recuperación explica su respuesta no enumerativa');
+
+$resetInvalid = $application->handle(Request::create('GET', '/restablecer-password?token=invalido'));
+smokeExpect($resetInvalid->status() === 200, 'Un enlace de recuperación inválido se presenta de forma controlada');
+smokeExpect(str_contains($resetInvalid->body(), 'Solicitar otro enlace'), 'La vista inválida permite solicitar un nuevo enlace');
+
+$changeInvalid = $application->handle(Request::create('GET', '/confirmar-cambio-password?token=invalido'));
+smokeExpect($changeInvalid->status() === 200, 'Un enlace de confirmación inválido se presenta de forma controlada');
+
+$forgotWithoutCsrf = $application->handle(Request::create(
+    'POST',
+    '/api/auth/password/forgot',
+    body: ['email' => 'persona@example.test'],
+    headers: ['Accept' => 'application/json']
+));
+smokeExpect($forgotWithoutCsrf->status() === 403, 'La solicitud de recuperación por API exige CSRF');
+
+$preferencePage = $application->handle(Request::create('GET', '/preferencias'));
+smokeExpect($preferencePage->status() === 302, 'La página de preferencias redirige sin autenticación');
+
+$preferenceApi = $application->handle(Request::create(
+    'GET',
+    '/api/preferencias',
+    headers: ['Accept' => 'application/json']
+));
+smokeExpect($preferenceApi->status() === 401, 'La API de preferencias devuelve 401 sin sesión');
 
 $catalogPage = $application->handle(Request::create('GET', '/productos'));
 smokeExpect($catalogPage->status() === 302, 'Una página de catálogo redirige sin autenticación');

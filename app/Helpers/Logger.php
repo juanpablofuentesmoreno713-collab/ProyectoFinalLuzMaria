@@ -14,7 +14,9 @@ final class Logger
     private const SENSITIVE_KEYS = [
         'password',
         'password_hash',
+        'password_hash_pendiente',
         'token',
+        'raw_token',
         'secret',
         'authorization',
         'cookie',

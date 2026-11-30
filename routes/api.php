@@ -7,6 +7,8 @@ use App\Controllers\Api\CategoryController;
 use App\Controllers\Api\HealthController;
 use App\Controllers\Api\InventoryController;
 use App\Controllers\Api\MovementController;
+use App\Controllers\Api\PasswordController;
+use App\Controllers\Api\PreferenceController;
 use App\Controllers\Api\ProductController;
 use App\Controllers\Api\WarehouseController;
 use App\Core\Router;
@@ -27,13 +29,21 @@ return static function (Router $router): void {
             GuestMiddleware::class,
             CsrfMiddleware::class,
         ]);
+        $router->post('/auth/password/forgot', [PasswordController::class, 'forgot'], [NoCacheMiddleware::class, CsrfMiddleware::class]);
+        $router->post('/auth/password/reset', [PasswordController::class, 'reset'], [NoCacheMiddleware::class, CsrfMiddleware::class]);
+        $router->post('/auth/password/change-confirm', [PasswordController::class, 'confirmChange'], [NoCacheMiddleware::class, CsrfMiddleware::class]);
 
         $router->group('/auth', static function (Router $router): void {
             $router->get('/me', [AuthController::class, 'me']);
             $router->post('/logout', [AuthController::class, 'logout'], [CsrfMiddleware::class]);
+            $router->post('/password/change-request', [PasswordController::class, 'requestChange'], [CsrfMiddleware::class]);
         }, [NoCacheMiddleware::class, AuthMiddleware::class]);
 
         $router->group('', static function (Router $router): void {
+            $router->get('/preferencias', [PreferenceController::class, 'show']);
+            $router->put('/preferencias', [PreferenceController::class, 'update'], [CsrfMiddleware::class]);
+            $router->delete('/preferencias', [PreferenceController::class, 'destroy'], [CsrfMiddleware::class]);
+
             $categoryView = [[PermissionMiddleware::class, ['permission' => 'categorias.ver']]];
             $categoryCreate = [[PermissionMiddleware::class, ['permission' => 'categorias.crear']]];
             $categoryEdit = [[PermissionMiddleware::class, ['permission' => 'categorias.editar']]];

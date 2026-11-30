@@ -20,6 +20,14 @@ document.addEventListener("DOMContentLoaded", () => {
         stock_status: document.querySelector("#inventory-status"),
         per_page: document.querySelector("#inventory-per-page"),
     };
+    const configuredPerPage = String(Number(root.dataset.preferredPerPage ?? "15"));
+    const preferredPerPage = ["10", "15", "25", "50", "100"].includes(configuredPerPage)
+        ? configuredPerPage
+        : "15";
+    if (fields.per_page instanceof HTMLSelectElement
+        && [...fields.per_page.options].some((option) => option.value === preferredPerPage)) {
+        fields.per_page.value = preferredPerPage;
+    }
     let page = Number(ui.queryValue("page", "1")) || 1;
     let controller = null;
     let debounce = 0;
@@ -163,7 +171,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
     clearButton?.addEventListener("click", () => {
         form?.reset();
-        if (fields.per_page) fields.per_page.value = "15";
+        if (fields.per_page) fields.per_page.value = preferredPerPage;
         page = 1;
         load();
     });

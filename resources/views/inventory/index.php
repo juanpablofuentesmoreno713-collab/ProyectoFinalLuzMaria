@@ -3,6 +3,7 @@
     data-list-url="<?= $e($url('/api/existencias')) ?>"
     data-options-url="<?= $e($url('/api/existencias/opciones')) ?>"
     data-kardex-url="<?= $e($url('/kardex')) ?>"
+    data-preferred-per-page="<?= $e($preferences['per_page'] ?? 15) ?>"
 >
     <div class="d-flex flex-wrap justify-content-between align-items-start gap-3 mb-4">
         <div>
@@ -109,6 +110,7 @@
                         <option value="15" selected>15</option>
                         <option value="25">25</option>
                         <option value="50">50</option>
+                        <option value="100">100</option>
                     </select>
                 </div>
                 <div class="col-6 col-md-3 col-lg-2 d-flex align-items-end">

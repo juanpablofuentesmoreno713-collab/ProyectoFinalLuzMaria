@@ -7,6 +7,7 @@ namespace App\Services;
 use App\Core\Config;
 use App\Core\Database;
 use App\Core\Request;
+use App\DAO\PasswordTokenDAO;
 use App\DAO\RoleDAO;
 use App\DAO\UserDAO;
 use App\DTO\PaginatedResult;
@@ -22,6 +23,7 @@ final class UserService
 {
     public function __construct(
         private readonly UserDAO $userDAO,
+        private readonly PasswordTokenDAO $passwordTokenDAO,
         private readonly RoleDAO $roleDAO,
         private readonly AuditService $auditService,
         private readonly AuthService $authService,
@@ -171,12 +173,22 @@ final class UserService
                 );
                 $this->userDAO->syncRoles($userId, $validRoleIds, $pdo);
 
+                $securityIdentityChanged = !hash_equals(
+                    strtolower((string) $current['email']),
+                    $normalized['email']
+                ) || !$normalized['active'];
+
                 if ($normalized['password'] !== '') {
                     $this->userDAO->updatePassword(
                         $userId,
                         $this->passwordPolicy->hash($normalized['password']),
                         $pdo
                     );
+                    $securityIdentityChanged = true;
+                }
+
+                if ($securityIdentityChanged) {
+                    $this->passwordTokenDAO->revokeAllActiveForUser($userId, $pdo);
                 }
 
                 $this->auditService->record(
@@ -234,6 +246,11 @@ final class UserService
 
             $statement = $pdo->prepare('UPDATE usuarios SET activo = :activo WHERE id = :id');
             $statement->execute(['id' => $userId, 'activo' => $active ? 1 : 0]);
+
+            if (!$active) {
+                $this->passwordTokenDAO->revokeAllActiveForUser($userId, $pdo);
+            }
+
             $this->auditService->record(
                 $actorId,
                 'usuarios',

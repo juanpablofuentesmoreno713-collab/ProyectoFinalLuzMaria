@@ -170,6 +170,8 @@
             this.listController = null;
             this.searchTimer = null;
             this.unitLabels = new Map();
+            const preferred = Number(root.dataset.preferredPerPage ?? "15");
+            this.preferredPerPage = [10, 15, 25, 50, 100].includes(preferred) ? String(preferred) : "15";
 
             if (window.bootstrap?.Modal && this.formModalElement && this.confirmModalElement) {
                 this.formModal = window.bootstrap.Modal.getOrCreateInstance(this.formModalElement);
@@ -359,12 +361,25 @@
                 element.value = params.get(element.name) ?? "";
             }
 
+            if (!params.has("per_page")) {
+                const perPage = this.filters.elements.per_page;
+                if (perPage instanceof HTMLSelectElement
+                    && [...perPage.options].some((option) => option.value === this.preferredPerPage)) {
+                    perPage.value = this.preferredPerPage;
+                }
+            }
+
             const page = Number(params.get("page") ?? "1");
             this.page = Number.isInteger(page) && page > 0 ? page : 1;
         }
 
         clearFilters() {
             this.filters.reset();
+            const perPage = this.filters.elements.per_page;
+            if (perPage instanceof HTMLSelectElement
+                && [...perPage.options].some((option) => option.value === this.preferredPerPage)) {
+                perPage.value = this.preferredPerPage;
+            }
             this.page = 1;
             void this.load();
         }

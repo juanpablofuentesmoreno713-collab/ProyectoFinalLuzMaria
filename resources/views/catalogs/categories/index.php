@@ -11,6 +11,7 @@ $canChangeState = $can('categorias.eliminar');
     data-can-create="<?= $canCreate ? '1' : '0' ?>"
     data-can-edit="<?= $canEdit ? '1' : '0' ?>"
     data-can-state="<?= $canChangeState ? '1' : '0' ?>"
+    data-preferred-per-page="<?= $e($preferences['per_page'] ?? 15) ?>"
 >
     <nav aria-label="Migas de pan" class="mb-3">
         <ol class="breadcrumb mb-0">
@@ -54,6 +55,7 @@ $canChangeState = $can('categorias.eliminar');
                     <label class="form-label" for="filter-per-page">Por página</label>
                     <select class="form-select" id="filter-per-page" name="per_page">
                         <option value="10">10</option>
+                        <option value="15">15</option>
                         <option value="25">25</option>
                         <option value="50">50</option>
                         <option value="100">100</option>
