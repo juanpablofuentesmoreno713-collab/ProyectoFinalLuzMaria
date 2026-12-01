@@ -309,18 +309,18 @@ CREATE TABLE evidencias (
     CONSTRAINT chk_evidencias_tamano CHECK (tamano_bytes > 0),
 
     CONSTRAINT chk_evidencias_eliminacion CHECK (
-        (
-            estado = 'ACTIVA'
-            AND eliminado_at IS NULL
-            AND eliminado_por IS NULL
-            AND ruta_papelera IS NULL
-        )
-        OR (
-            estado = 'ELIMINADA'
-            AND eliminado_at IS NOT NULL
-            AND ruta_papelera IS NOT NULL
-        )
-    ),
+    (
+        estado = 'ACTIVA'
+        AND eliminado_at IS NULL
+        AND ruta_papelera IS NULL
+    )
+    OR (
+        estado = 'ELIMINADA'
+        AND eliminado_at IS NOT NULL
+        AND ruta_papelera IS NOT NULL
+    )
+),
+
     INDEX idx_evidencias_movimiento_fecha (movimiento_id, created_at),
     INDEX idx_evidencias_usuario_fecha (usuario_id, created_at),
     INDEX idx_evidencias_estado_movimiento_fecha (estado, movimiento_id, created_at),
