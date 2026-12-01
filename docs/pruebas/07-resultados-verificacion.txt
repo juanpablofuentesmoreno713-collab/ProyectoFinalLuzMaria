@@ -1,0 +1,88 @@
+SIGIMO 0.7.0 - Etapa 07: gestión de archivos FTP/FTPS
+Fecha de construcción: 2026-11-27
+
+ENTORNO
+- PHP CLI: 8.4.24
+- Node.js: 22.16.0
+- Extensión fileinfo: disponible
+- Extensión ftp: disponible
+- Extensión openssl: disponible
+- PDO: disponible
+- pdo_mysql: no disponible
+- Composer: no disponible
+- MySQL/MariaDB: no disponible
+- Servidor FTP/FTPS real: no disponible
+
+VERIFICACION DE SINTAXIS
+- PHP: 176 archivos revisados, 0 errores.
+- JavaScript: 11 archivos revisados con node --check, 0 errores.
+
+PRUEBAS EJECUTADAS
+1. php bin/auth-security-test.php
+   Pruebas de seguridad: 28 | Fallos: 0
+
+2. php bin/catalogs-test.php
+   Pruebas de catálogos: 32 | Fallos: 0
+
+3. php bin/inventory-test.php
+   Pruebas de inventario: 37 | Fallos: 0
+
+4. php bin/mail-cookies-test.php
+   Pruebas de correo y cookies: 39 | Fallos: 0
+
+5. php bin/files-test.php
+   Pruebas de archivos: 40 | Fallos: 0
+
+6. php bin/smoke-test.php
+   Pruebas rápidas: 79 | Fallos: 0
+
+TOTAL DE SUITES
+- Comprobaciones: 255
+- Fallos: 0
+
+CICLO DEL ADAPTADOR LOCAL
+Comando: php bin/storage-test.php
+Resultado:
+- Transporte: LOCAL
+- Crear directorio: correcto
+- Subir archivo binario: correcto
+- Obtener tamaño: correcto
+- Renombrar: correcto
+- Descargar: correcto
+- Comparar SHA-256: correcto
+- Eliminar archivo: correcto
+- Eliminar directorio: correcto
+
+VERIFICADOR
+Comando: php bin/check-files.php
+Resultado:
+- Errores: 0
+- Advertencias: 1
+- Advertencia esperada: ejecutar --db después de aplicar la migración 007.
+
+INTEGRACION HTTP EJECUTADA
+- GET /login: 200.
+- GET /evidencias sin sesion: 302 hacia /login.
+- GET /archivos sin sesion: 302 hacia /login.
+- GET /api/evidencias sin sesion: 401 JSON.
+- GET /api/archivos sin sesion: 401 JSON.
+- GET /api/csrf: 200; token de 64 caracteres.
+- GET /assets/js/evidences.js: 200.
+- GET /assets/js/remote-files.js: 200.
+- Content-Security-Policy: presente.
+- X-Powered-By: ausente.
+
+VERIFICACIONES PENDIENTES
+- composer validate --strict
+- composer install con PHPMailer
+- sintaxis/plataforma mediante Composer
+- migración 007 en MySQL/MariaDB
+- consultas DAO persistentes
+- transacciones y FOR UPDATE reales
+- carga y baja completas con MySQL
+- conexión y transferencia con servidor FTPS real
+- modo pasivo y firewall
+- FTP plano en laboratorio aislado
+- navegador gráfico con sesión y RBAC
+
+No se declaran aprobadas las verificaciones pendientes.

@@ -44,6 +44,7 @@ C:\xampp\mysql\bin\mysql.exe -u root -p sigimo < database\migrations\003_auth_se
 C:\xampp\mysql\bin\mysql.exe -u root -p sigimo < database\migrations\004_catalogs_ajax.sql
 C:\xampp\mysql\bin\mysql.exe -u root -p sigimo < database\migrations\005_inventory_movements.sql
 C:\xampp\mysql\bin\mysql.exe -u root -p sigimo < database\migrations\006_mail_cookies.sql
+C:\xampp\mysql\bin\mysql.exe -u root -p sigimo < database\migrations\007_ftp_evidence_files.sql
 C:\xampp\mysql\bin\mysql.exe -u root -p sigimo < database\seeds.sql
 ```
 
@@ -53,6 +54,7 @@ C:\xampp\mysql\bin\mysql.exe -u root -p sigimo < database\seeds.sql
 C:\xampp\mysql\bin\mysql.exe -u root -p sigimo < database\migrations\004_catalogs_ajax.sql
 C:\xampp\mysql\bin\mysql.exe -u root -p sigimo < database\migrations\005_inventory_movements.sql
 C:\xampp\mysql\bin\mysql.exe -u root -p sigimo < database\migrations\006_mail_cookies.sql
+C:\xampp\mysql\bin\mysql.exe -u root -p sigimo < database\migrations\007_ftp_evidence_files.sql
 C:\xampp\mysql\bin\mysql.exe -u root -p sigimo < database\seeds.sql
 ```
 
@@ -61,14 +63,23 @@ C:\xampp\mysql\bin\mysql.exe -u root -p sigimo < database\seeds.sql
 ```bat
 C:\xampp\mysql\bin\mysql.exe -u root -p sigimo < database\migrations\005_inventory_movements.sql
 C:\xampp\mysql\bin\mysql.exe -u root -p sigimo < database\migrations\006_mail_cookies.sql
+C:\xampp\mysql\bin\mysql.exe -u root -p sigimo < database\migrations\007_ftp_evidence_files.sql
 C:\xampp\mysql\bin\mysql.exe -u root -p sigimo < database\seeds.sql
 ```
 
 ### Desde la Etapa 05
 
 ```bat
-C:\xampp\mysql\bin\mysqldump.exe -u root -p --single-transaction sigimo > sigimo_antes_etapa06.sql
+C:\xampp\mysql\bin\mysqldump.exe -u root -p --single-transaction sigimo > sigimo_antes_etapa07.sql
 C:\xampp\mysql\bin\mysql.exe -u root -p sigimo < database\migrations\006_mail_cookies.sql
+C:\xampp\mysql\bin\mysql.exe -u root -p sigimo < database\migrations\007_ftp_evidence_files.sql
+```
+
+### Desde la Etapa 06
+
+```bat
+C:\xampp\mysql\bin\mysqldump.exe -u root -p --single-transaction sigimo > sigimo_antes_etapa07.sql
+C:\xampp\mysql\bin\mysql.exe -u root -p sigimo < database\migrations\007_ftp_evidence_files.sql
 ```
 
 ## 3. Propósito de las migraciones
@@ -102,6 +113,15 @@ Los movimientos anteriores a esta migración conservarán snapshots nulos porque
 - Agrega índices para consultar tokens activos y realizar limpieza periódica.
 - Agrega restricciones para distinguir recuperación y confirmación desde el perfil.
 - No guarda tokens originales ni contraseñas en texto plano.
+- Puede volver a ejecutarse sin duplicar columnas, índices o restricciones.
+
+### `007_ftp_evidence_files.sql`
+
+- Amplía `evidencias` con descripción, transporte, estado de baja, usuario y fecha de eliminación, ruta temporal de papelera y fecha de actualización.
+- Agrega índices para el listado por movimiento, estado, fecha, checksum y usuario que realiza la baja.
+- Relaciona `eliminado_por` con `usuarios` sin perder el historial cuando una cuenta deja de existir.
+- Conserva las filas anteriores como evidencias activas.
+- No mueve archivos por sí sola: la conciliación de metadatos y almacenamiento debe verificarse antes de migrar datos heredados.
 - Puede volver a ejecutarse sin duplicar columnas, índices o restricciones.
 
 ## 4. Integridad de tokens y sesiones
@@ -159,6 +179,15 @@ CHECK (cantidad > 0)
 
 Los cuatro snapshots son nulos cuando no aplican y nunca pueden ser negativos.
 
+### Evidencias
+
+```sql
+UNIQUE (ruta_remota)
+CHECK (tamano_bytes > 0)
+```
+
+La fila conserva el nombre original, nombre remoto aleatorio, ruta confinada, MIME detectado, tamaño, SHA-256, movimiento y usuario responsable. La baja cambia `estado` a `ELIMINADA`; no elimina físicamente el metadato histórico.
+
 ### Folios
 
 `folio_secuencias` usa clave primaria `(fecha, tipo)`. Se actualiza dentro de la misma transacción que el movimiento.
@@ -190,6 +219,7 @@ SHOW CREATE TABLE detalle_movimientos;
 SHOW CREATE TABLE folio_secuencias;
 SHOW CREATE TABLE recuperaciones_password;
 SHOW CREATE TABLE solicitudes_password;
+SHOW CREATE TABLE evidencias;
 
 SELECT clave
 FROM permisos
@@ -212,6 +242,7 @@ Verificación automatizada:
 ```powershell
 php bin/check-inventory.php --db
 php bin/check-mail.php --db
+php bin/check-files.php --db
 ```
 
 ## 8. Respaldo antes de migrar
@@ -219,7 +250,7 @@ php bin/check-mail.php --db
 Realiza un respaldo:
 
 ```bat
-C:\xampp\mysql\bin\mysqldump.exe -u root -p --single-transaction sigimo > sigimo_antes_etapa06.sql
+C:\xampp\mysql\bin\mysqldump.exe -u root -p --single-transaction sigimo > sigimo_antes_etapa07.sql
 ```
 
 Restaura en una base de prueba antes de aplicar la migración en un entorno con información importante.

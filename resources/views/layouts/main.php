@@ -14,7 +14,7 @@
 <nav class="navbar navbar-expand-lg bg-dark navbar-dark shadow-sm sticky-top">
     <div class="container-fluid px-lg-4">
         <a class="navbar-brand fw-semibold" href="<?= $e($url('/dashboard')) ?>">SIGIMO</a>
-        <span class="navbar-text d-none d-md-inline small">Etapa 06 · Correo y preferencias</span>
+        <span class="navbar-text d-none d-md-inline small">Etapa 07 · Evidencias FTP/FTPS</span>
         <?php if ($isAuthenticated): ?>
             <div class="dropdown ms-auto">
                 <button class="btn btn-dark dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">
@@ -77,6 +77,11 @@
                         <?php endif; ?>
                     <?php endif; ?>
 
+                    <?php if ($can('evidencias.ver')): ?>
+                        <div class="small text-uppercase text-secondary fw-semibold mt-4 mb-2">Evidencias</div>
+                        <a class="sidebar-link" href="<?= $e($url('/evidencias')) ?>">Evidencias digitales</a>
+                    <?php endif; ?>
+
                     <?php if ($can('usuarios.administrar') || $can('roles.administrar') || $can('permisos.administrar') || $can('bitacora.ver')): ?>
                         <div class="small text-uppercase text-secondary fw-semibold mt-4 mb-2">Administración</div>
                         <?php if ($can('usuarios.administrar')): ?>
@@ -91,13 +96,15 @@
                         <?php if ($can('bitacora.ver')): ?>
                             <a class="sidebar-link" href="<?= $e($url('/admin/bitacora')) ?>">Bitácora</a>
                         <?php endif; ?>
+                        <?php if ($can('archivos.administrar')): ?>
+                            <a class="sidebar-link" href="<?= $e($url('/archivos')) ?>">Archivos remotos</a>
+                        <?php endif; ?>
                         <?php if ($can('usuarios.administrar')): ?>
                             <a class="sidebar-link" href="<?= $e($url('/diagnostico')) ?>">Diagnóstico</a>
                         <?php endif; ?>
                     <?php endif; ?>
 
                     <div class="small text-uppercase text-secondary fw-semibold mt-4 mb-2">Próxima etapa</div>
-                    <span class="sidebar-link disabled">Evidencias FTP</span>
                     <span class="sidebar-link disabled">Dashboard e informes</span>
                 </nav>
             </aside>

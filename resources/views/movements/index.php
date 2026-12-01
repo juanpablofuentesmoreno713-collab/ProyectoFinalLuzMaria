@@ -3,6 +3,8 @@
     data-list-url="<?= $e($url('/api/movimientos')) ?>"
     data-options-url="<?= $e($url('/api/movimientos/opciones')) ?>"
     data-detail-base-url="<?= $e($url('/api/movimientos')) ?>"
+    data-evidence-url="<?= $e($url('/evidencias')) ?>"
+    data-can-view-evidence="<?= $can('evidencias.ver') ? '1' : '0' ?>"
     data-can-cancel="<?= $can('movimientos.anular') ? '1' : '0' ?>"
     data-preferred-per-page="<?= $e($preferences['per_page'] ?? 15) ?>"
 >

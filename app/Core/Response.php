@@ -64,6 +64,29 @@ final class Response
         return new self('', $status, ['Location' => $url, ...$headers]);
     }
 
+    /**
+     * Construye una respuesta binaria para descargas de tamaño acotado. Las
+     * evidencias se validan con un límite configurable antes de llegar aquí.
+     *
+     * @param array<string, string> $headers
+     */
+    public static function binary(
+        string $content,
+        string $contentType = 'application/octet-stream',
+        int $status = 200,
+        array $headers = []
+    ): self {
+        return new self(
+            $content,
+            $status,
+            [
+                'Content-Type' => $contentType,
+                'Content-Length' => (string) strlen($content),
+                ...$headers,
+            ]
+        );
+    }
+
     public function withHeader(string $name, string $value): self
     {
         $clone = clone $this;

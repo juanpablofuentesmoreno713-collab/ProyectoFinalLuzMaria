@@ -284,7 +284,14 @@ CREATE TABLE evidencias (
     mime_type VARCHAR(120) NOT NULL,
     tamano_bytes BIGINT UNSIGNED NOT NULL,
     checksum_sha256 CHAR(64) NULL,
+    descripcion VARCHAR(500) NULL,
+    storage_driver VARCHAR(20) NOT NULL DEFAULT 'ftp',
+    estado ENUM('ACTIVA', 'ELIMINADA') NOT NULL DEFAULT 'ACTIVA',
+    eliminado_por BIGINT UNSIGNED NULL,
+    eliminado_at DATETIME NULL,
+    ruta_papelera VARCHAR(700) NULL,
     created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
     CONSTRAINT uq_evidencias_ruta_remota UNIQUE (ruta_remota),
     CONSTRAINT fk_evidencias_movimiento
         FOREIGN KEY (movimiento_id) REFERENCES movimientos (id)
@@ -292,9 +299,28 @@ CREATE TABLE evidencias (
     CONSTRAINT fk_evidencias_usuario
         FOREIGN KEY (usuario_id) REFERENCES usuarios (id)
         ON UPDATE CASCADE ON DELETE RESTRICT,
+    CONSTRAINT fk_evidencias_eliminado_por
+        FOREIGN KEY (eliminado_por) REFERENCES usuarios (id)
+        ON UPDATE CASCADE ON DELETE SET NULL,
     CONSTRAINT chk_evidencias_tamano CHECK (tamano_bytes > 0),
+    CONSTRAINT chk_evidencias_eliminacion CHECK (
+        (
+            estado = 'ACTIVA'
+            AND eliminado_at IS NULL
+            AND eliminado_por IS NULL
+            AND ruta_papelera IS NULL
+        )
+        OR (
+            estado = 'ELIMINADA'
+            AND eliminado_at IS NOT NULL
+            AND ruta_papelera IS NOT NULL
+        )
+    ),
     INDEX idx_evidencias_movimiento_fecha (movimiento_id, created_at),
-    INDEX idx_evidencias_usuario_fecha (usuario_id, created_at)
+    INDEX idx_evidencias_usuario_fecha (usuario_id, created_at),
+    INDEX idx_evidencias_estado_movimiento_fecha (estado, movimiento_id, created_at),
+    INDEX idx_evidencias_checksum (movimiento_id, checksum_sha256, estado),
+    INDEX idx_evidencias_eliminado_fecha (eliminado_por, eliminado_at)
 ) ENGINE=InnoDB;
 
 CREATE TABLE recuperaciones_password (

@@ -13,6 +13,7 @@ document.addEventListener("DOMContentLoaded", () => {
     const pagination = document.querySelector("#movements-pagination");
     const clearButton = document.querySelector("#movements-clear");
     const canCancel = root.dataset.canCancel === "1";
+    const canViewEvidence = root.dataset.canViewEvidence === "1";
     const detailElement = document.querySelector("#movement-detail-modal");
     const detailBody = document.querySelector("#movement-detail-body");
     const detailTitle = document.querySelector("#movement-detail-title");
@@ -118,6 +119,7 @@ document.addEventListener("DOMContentLoaded", () => {
                     <td>${stateBadge(item)}</td>
                     <td class="text-end text-nowrap">
                         <button class="btn btn-sm btn-outline-primary" type="button" data-view-id="${item.id}">Ver</button>
+                        ${canViewEvidence ? `<a class="btn btn-sm btn-outline-secondary" href="${ui.escapeHtml(`${root.dataset.evidenceUrl}?movement_id=${encodeURIComponent(item.id)}`)}">Evidencias</a>` : ""}
                         ${cancelAllowed ? `<button class="btn btn-sm btn-outline-danger" type="button" data-cancel-id="${item.id}" data-cancel-folio="${ui.escapeHtml(item.folio)}">Anular</button>` : ""}
                     </td>
                 </tr>`;
@@ -158,6 +160,7 @@ document.addEventListener("DOMContentLoaded", () => {
                 <div class="col-12"><div class="small text-secondary">Observaciones</div><div>${ui.escapeHtml(item.observaciones ?? "Sin observaciones")}</div></div>
                 ${item.folio_original ? `<div class="col-12"><div class="alert alert-warning mb-0">Este movimiento compensa al folio <strong>${ui.escapeHtml(item.folio_original)}</strong>.</div></div>` : ""}
                 ${item.compensacion ? `<div class="col-12"><div class="alert alert-secondary mb-0">Fue anulado mediante <strong>${ui.escapeHtml(item.compensacion.folio)}</strong>.</div></div>` : ""}
+                ${canViewEvidence ? `<div class="col-12"><a class="btn btn-outline-secondary btn-sm" href="${ui.escapeHtml(`${root.dataset.evidenceUrl}?movement_id=${encodeURIComponent(item.id)}`)}">Abrir evidencias de este movimiento</a></div>` : ""}
             </div>
             <div class="table-responsive">
                 <table class="table table-sm align-middle">

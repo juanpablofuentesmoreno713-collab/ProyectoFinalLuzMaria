@@ -9,6 +9,7 @@ use App\Controllers\Web\Admin\UserController;
 use App\Controllers\Web\AuthController;
 use App\Controllers\Web\Catalogs\CatalogController;
 use App\Controllers\Web\DashboardController;
+use App\Controllers\Web\Files\FileController;
 use App\Controllers\Web\HomeController;
 use App\Controllers\Web\Inventory\InventoryController;
 use App\Controllers\Web\PasswordController;
@@ -76,6 +77,13 @@ return static function (Router $router): void {
             ]);
             $router->get('/kardex', [InventoryController::class, 'kardex'], [
                 [PermissionMiddleware::class, ['permission' => 'kardex.ver']],
+            ]);
+
+            $router->get('/evidencias', [FileController::class, 'evidences'], [
+                [PermissionMiddleware::class, ['permission' => 'evidencias.ver']],
+            ]);
+            $router->get('/archivos', [FileController::class, 'remoteFiles'], [
+                [PermissionMiddleware::class, ['permission' => 'archivos.administrar']],
             ]);
 
             $router->group('/admin', static function (Router $router): void {

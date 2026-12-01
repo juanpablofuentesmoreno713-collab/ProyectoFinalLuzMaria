@@ -4,10 +4,12 @@
     "type": "project",
     "license": "proprietary",
     "require": {
-        "php": "^8.2",
+        "ext-fileinfo": "*",
+        "ext-ftp": "*",
+        "ext-openssl": "*",
         "ext-pdo": "*",
         "ext-pdo_mysql": "*",
-        "ext-openssl": "*",
+        "php": "^8.2",
         "phpmailer/phpmailer": "^7.0.0"
     },
     "autoload": {
@@ -33,6 +35,7 @@
             "@test:catalogs",
             "@test:inventory",
             "@test:mail-cookies",
+            "@test:files",
             "@test:smoke"
         ],
         "app:key": "@php bin/generate-key.php",
@@ -43,7 +46,10 @@
         "check:mail": "@php bin/check-mail.php",
         "test:mail-cookies": "@php bin/mail-cookies-test.php",
         "mail:test": "@php bin/send-test-email.php",
-        "security:cleanup-password": "@php bin/cleanup-password-tokens.php"
+        "security:cleanup-password": "@php bin/cleanup-password-tokens.php",
+        "check:files": "@php bin/check-files.php",
+        "test:files": "@php bin/files-test.php",
+        "storage:test": "@php bin/storage-test.php"
     },
     "config": {
         "optimize-autoloader": true,

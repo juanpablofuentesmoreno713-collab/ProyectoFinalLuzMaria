@@ -123,6 +123,36 @@ $kardexApi = $application->handle(Request::create(
 ));
 smokeExpect($kardexApi->status() === 401, 'La API de Kardex devuelve 401 sin sesión');
 
+$evidencePage = $application->handle(Request::create('GET', '/evidencias'));
+smokeExpect($evidencePage->status() === 302, 'La página de evidencias redirige sin autenticación');
+smokeExpect(($evidencePage->headers()['Location'] ?? '') === '/login', 'Evidencias redirige a /login');
+
+$remoteFilesPage = $application->handle(Request::create('GET', '/archivos'));
+smokeExpect($remoteFilesPage->status() === 302, 'El administrador remoto redirige sin autenticación');
+
+$evidenceApi = $application->handle(Request::create(
+    'GET',
+    '/api/evidencias',
+    headers: ['Accept' => 'application/json']
+));
+$evidenceApiPayload = json_decode($evidenceApi->body(), true);
+smokeExpect($evidenceApi->status() === 401, 'La API de evidencias devuelve 401 sin sesión');
+smokeExpect(($evidenceApiPayload['success'] ?? null) === false, 'El 401 de evidencias conserva el contrato JSON');
+
+$evidenceUpload = $application->handle(Request::create(
+    'POST',
+    '/api/movimientos/1/evidencias',
+    headers: ['Accept' => 'application/json']
+));
+smokeExpect($evidenceUpload->status() === 401, 'La carga de evidencias exige autenticación antes de procesar archivos');
+
+$remoteFilesApi = $application->handle(Request::create(
+    'GET',
+    '/api/archivos',
+    headers: ['Accept' => 'application/json']
+));
+smokeExpect($remoteFilesApi->status() === 401, 'La API de archivos remotos devuelve 401 sin sesión');
+
 $movementMutation = $application->handle(Request::create(
     'POST',
     '/api/movimientos/entradas',

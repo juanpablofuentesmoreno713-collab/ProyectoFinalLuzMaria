@@ -4,11 +4,13 @@ declare(strict_types=1);
 
 use App\Controllers\Api\AuthController;
 use App\Controllers\Api\CategoryController;
+use App\Controllers\Api\EvidenceController;
 use App\Controllers\Api\HealthController;
 use App\Controllers\Api\InventoryController;
 use App\Controllers\Api\MovementController;
 use App\Controllers\Api\PasswordController;
 use App\Controllers\Api\PreferenceController;
+use App\Controllers\Api\RemoteFileController;
 use App\Controllers\Api\ProductController;
 use App\Controllers\Api\WarehouseController;
 use App\Core\Router;
@@ -90,6 +92,10 @@ return static function (Router $router): void {
             $movementOptions = [[PermissionMiddleware::class, ['permission' => 'movimientos.ver|movimientos.crear']]];
             $movementCreate = [[PermissionMiddleware::class, ['permission' => 'movimientos.crear']]];
             $movementCancel = [[PermissionMiddleware::class, ['permission' => 'movimientos.anular']]];
+            $evidenceView = [[PermissionMiddleware::class, ['permission' => 'evidencias.ver']]];
+            $evidenceCreate = [[PermissionMiddleware::class, ['permission' => 'evidencias.crear']]];
+            $evidenceDelete = [[PermissionMiddleware::class, ['permission' => 'evidencias.eliminar']]];
+            $remoteFiles = [[PermissionMiddleware::class, ['permission' => 'archivos.administrar']]];
 
             // Rutas estáticas antes de los parámetros dinámicos.
             $router->get('/existencias/opciones', [InventoryController::class, 'options'], $inventoryView);
@@ -104,6 +110,26 @@ return static function (Router $router): void {
             $router->post('/movimientos/salidas', [MovementController::class, 'storeExit'], [...$movementCreate, CsrfMiddleware::class]);
             $router->post('/movimientos/transferencias', [MovementController::class, 'storeTransfer'], [...$movementCreate, CsrfMiddleware::class]);
             $router->post('/movimientos/{id}/anulacion', [MovementController::class, 'cancel'], [...$movementCancel, CsrfMiddleware::class]);
+
+            // Evidencias: las rutas estáticas y de descarga deben registrarse
+            // antes de /evidencias/{id}. La carga usa multipart/form-data.
+            $router->get('/evidencias/opciones', [EvidenceController::class, 'options'], $evidenceView);
+            $router->get('/evidencias/estado-almacenamiento', [EvidenceController::class, 'storageStatus'], $evidenceView);
+            $router->get('/evidencias', [EvidenceController::class, 'index'], $evidenceView);
+            $router->post('/movimientos/{id}/evidencias', [EvidenceController::class, 'store'], [...$evidenceCreate, CsrfMiddleware::class]);
+            $router->get('/evidencias/{id}/descargar', [EvidenceController::class, 'download'], $evidenceView);
+            $router->get('/evidencias/{id}', [EvidenceController::class, 'show'], $evidenceView);
+            $router->delete('/evidencias/{id}', [EvidenceController::class, 'destroy'], [...$evidenceDelete, CsrfMiddleware::class]);
+
+            // Administrador remoto. Los archivos que pertenecen a evidencias
+            // activas no pueden eliminarse por esta vía.
+            $router->get('/archivos/estado', [RemoteFileController::class, 'status'], $remoteFiles);
+            $router->get('/archivos/descargar', [RemoteFileController::class, 'download'], $remoteFiles);
+            $router->get('/archivos', [RemoteFileController::class, 'index'], $remoteFiles);
+            $router->post('/archivos/directorios', [RemoteFileController::class, 'createDirectory'], [...$remoteFiles, CsrfMiddleware::class]);
+            $router->delete('/archivos/directorios', [RemoteFileController::class, 'deleteDirectory'], [...$remoteFiles, CsrfMiddleware::class]);
+            $router->delete('/archivos/archivo', [RemoteFileController::class, 'deleteFile'], [...$remoteFiles, CsrfMiddleware::class]);
+
             $router->get('/movimientos/{id}', [MovementController::class, 'show'], $movementView);
         }, [NoCacheMiddleware::class, AuthMiddleware::class]);
     }, [RequestIdMiddleware::class, SessionMiddleware::class]);

@@ -10,12 +10,13 @@ Proyecto académico acumulado desarrollado por etapas:
 4. Catálogos y AJAX.
 5. Inventario y movimientos.
 6. Correo electrónico y cookies.
+7. Gestión de archivos FTP/FTPS y evidencias digitales.
 
-La aplicación usa PHP 8.2+ nativo orientado a objetos, MVC/N-Capas, Composer y PSR-4, Apache, MySQL/MariaDB, PDO, DAO, servicios, Helpers, Middleware, Bootstrap 5, JavaScript, Fetch API, PHPMailer y un Router personalizado.
+La aplicación usa PHP 8.2+ nativo orientado a objetos, MVC/N-Capas, Composer y PSR-4, Apache, MySQL/MariaDB, PDO, DAO, servicios, Helpers, Middleware, Bootstrap 5, JavaScript, Fetch API, PHPMailer, FTP/FTPS y un Router personalizado.
 
 ## Estado actual
 
-La versión **0.6.0** incorpora:
+La versión **0.7.0** incorpora:
 
 - Autenticación, sesiones seguras y RBAC.
 - CRUD AJAX de categorías, productos y almacenes.
@@ -36,6 +37,12 @@ La versión **0.6.0** incorpora:
 - Cantidad preferida de registros por página.
 - Último almacén seleccionado.
 - Pruebas acumuladas de seguridad, catálogos, inventario, correo, cookies y Router.
+- Evidencias PDF e imágenes asociadas a movimientos y organizadas por folio.
+- Adaptador privado local para desarrollo y servicio FTP/FTPS para producción o laboratorio.
+- Listado, carga, descarga, baja lógica y auditoría de evidencias.
+- Administrador remoto para navegar, crear y retirar directorios vacíos y archivos huérfanos.
+- Validación por extensión, MIME real, tamaño y SHA-256.
+- Confinamiento de rutas, nombres remotos aleatorios y compensación ante fallos entre MySQL y el almacenamiento.
 
 El CRUD de productos no modifica cantidades. Toda existencia cambia únicamente mediante un movimiento confirmado o su compensación.
 
@@ -44,11 +51,12 @@ El CRUD de productos no modifica cantidades. Toda existencia cambia únicamente 
 - Windows 10/11 o un servidor compatible con PHP.
 - XAMPP con PHP 8.2 o superior, Apache y MySQL/MariaDB.
 - Composer 2.
-- Extensiones PHP `pdo`, `pdo_mysql`, `session`, `json`, `openssl`, `filter`, `ctype` y `hash`.
+- Extensiones PHP `pdo`, `pdo_mysql`, `session`, `json`, `openssl`, `filter`, `ctype`, `hash`, `fileinfo` y `ftp`.
 - Git.
 - Navegador moderno con Fetch API y JavaScript.
 - Servidor SMTP para producción o pruebas reales.
 - Mailpit opcional para capturar correos localmente.
+- Servidor FTP con TLS explícito (FTPS) para el transporte remoto; el modo local sirve para desarrollo.
 
 ## Instalación nueva
 
@@ -122,6 +130,15 @@ PASSWORD_REQUEST_MAX_IP=10
 COOKIE_PREFERENCES_NAME=sigimo_preferences
 COOKIE_PREFERENCES_DAYS=365
 COOKIE_PREFERENCES_SAME_SITE=Lax
+
+EVIDENCE_STORAGE_DRIVER=local
+EVIDENCE_LOCAL_ROOT=storage/remote
+EVIDENCE_MAX_BYTES=10485760
+EVIDENCE_MAX_PER_MOVEMENT=20
+EVIDENCE_ALLOWED_EXTENSIONS=pdf,jpg,jpeg,png,webp
+EVIDENCE_VERIFY_DOWNLOAD_CHECKSUM=true
+FTP_TLS=true
+FTP_ALLOW_PLAIN=false
 ```
 
 En producción:
@@ -135,6 +152,9 @@ DB_TIMEZONE=
 SESSION_SECURE_COOKIE=true
 HSTS_ENABLED=true
 MAIL_TRANSPORT=smtp
+EVIDENCE_STORAGE_DRIVER=ftp
+FTP_TLS=true
+FTP_ALLOW_PLAIN=false
 ```
 
 `APP_URL` debe coincidir con el origen público real porque se utiliza para construir los enlaces enviados por correo. `DB_TIMEZONE` es opcional: cuando queda vacío, cada conexión PDO calcula el desfase numérico vigente de `APP_TIMEZONE` y ejecuta `SET time_zone`, de modo que `NOW()` en MySQL y las fechas generadas por PHP evalúen la expiración con el mismo reloj. También puede fijarse explícitamente, por ejemplo `DB_TIMEZONE=-06:00`.
@@ -431,10 +451,12 @@ Contrato JSON:
 | `/movimientos/nuevo?tipo=SALIDA` | `movimientos.crear` | Registrar salida. |
 | `/movimientos/nuevo?tipo=TRANSFERENCIA` | `movimientos.crear` | Registrar transferencia. |
 | `/kardex` | `kardex.ver` | Consultar Kardex. |
+| `/evidencias` | `evidencias.ver` | Consultar, cargar, descargar y retirar evidencias según permisos. |
+| `/archivos` | `archivos.administrar` | Navegar y administrar el directorio remoto autorizado. |
 
 ## Verificación
 
-Sin MySQL:
+Sin MySQL y con el almacenamiento local de desarrollo:
 
 ```powershell
 composer check
@@ -442,10 +464,12 @@ composer check:auth
 composer check:catalogs
 composer check:inventory
 composer check:mail
+composer check:files
+composer storage:test
 composer test
 ```
 
-Con MySQL activo:
+Con MySQL activo y después de aplicar la migración 007:
 
 ```powershell
 php bin/check.php --db
@@ -453,13 +477,17 @@ php bin/check-auth.php --db
 php bin/check-catalogs.php --db
 php bin/check-inventory.php --db
 php bin/check-mail.php --db
+php bin/check-files.php --db
 ```
 
-Prueba del transporte:
+Para probar el servidor FTP/FTPS configurado, sin utilizar datos de producción:
 
 ```powershell
-composer mail:test -- --to=persona@example.com
+php bin/check-files.php --remote
+composer storage:test
 ```
+
+`storage:test` crea un directorio de diagnóstico, transfiere 2 KiB aleatorios, verifica SHA-256, renombra, descarga y elimina todos los elementos creados. Ejecútalo únicamente con un usuario confinado a `FTP_ROOT`.
 
 Resultados de las suites independientes de MySQL incluidas en esta entrega:
 
@@ -467,10 +495,12 @@ Resultados de las suites independientes de MySQL incluidas en esta entrega:
 - Catálogos: **32/32**.
 - Inventario: **37/37**.
 - Correo y cookies: **39/39**.
-- Pruebas rápidas: **72/72**.
-- Total: **208 comprobaciones, 0 fallos**.
+- Archivos y evidencias: **40/40**.
+- Pruebas rápidas: **79/79**.
+- Total: **255 comprobaciones, 0 fallos**.
+- Ciclo completo del adaptador local: **aprobado**.
 
-Las operaciones persistentes, las transacciones de tokens, la migración MySQL y la entrega SMTP real deben ejecutarse en XAMPP antes de marcarse como aprobadas.
+Las operaciones persistentes, la migración MySQL, la concurrencia real, el envío SMTP y la conexión a un servidor FTP/FTPS real deben ejecutarse en XAMPP o en un entorno de integración antes de marcarse como aprobadas.
 
 ## Comandos
 
@@ -482,14 +512,17 @@ Las operaciones persistentes, las transacciones de tokens, la migración MySQL y
 | `composer check:auth` | Verifica autenticación, RBAC y bitácora. |
 | `composer check:catalogs` | Verifica catálogos y AJAX. |
 | `composer check:inventory` | Verifica inventario y movimientos. |
-| `composer check:mail` | Verifica correo, cookies, APP_KEY y archivos de la etapa. |
+| `composer check:mail` | Verifica correo, cookies, APP_KEY y archivos de la Etapa 06. |
+| `composer check:files` | Verifica configuración, extensiones y estructura de evidencias. |
 | `composer test:security` | Ejecuta 28 pruebas de seguridad. |
 | `composer test:catalogs` | Ejecuta 32 pruebas de catálogos. |
 | `composer test:inventory` | Ejecuta 37 pruebas de inventario. |
 | `composer test:mail-cookies` | Ejecuta 39 pruebas de correo y cookies. |
-| `composer test:smoke` | Ejecuta 72 pruebas rápidas. |
-| `composer test` | Ejecuta las cinco suites. |
+| `composer test:files` | Ejecuta 40 pruebas de rutas, almacenamiento, validación y vistas. |
+| `composer test:smoke` | Ejecuta 79 pruebas rápidas. |
+| `composer test` | Ejecuta las seis suites acumuladas. |
 | `composer mail:test -- --to=correo` | Envía un mensaje al transporte configurado. |
+| `composer storage:test` | Ejecuta un ciclo no destructivo sobre el transporte de archivos configurado. |
 | `composer app:key` | Genera `APP_KEY`. |
 | `composer db:admin` | Crea un administrador seguro. |
 | `composer security:cleanup` | Elimina intentos de login antiguos. |
@@ -613,6 +646,175 @@ storage/mail/.gitkeep
 - `docs/pruebas/06-matriz-pruebas.md`
 - `docs/pruebas/06-resultados-verificacion.txt`
 
+## Actualización desde la Etapa 06
+
+Conserva `.env` y la base existente. Realiza un respaldo antes de reemplazar archivos:
+
+```bat
+C:\xampp\mysql\bin\mysqldump.exe -u root -p --single-transaction sigimo > sigimo_antes_etapa07.sql
+```
+
+Después:
+
+```powershell
+cd C:\xampp\htdocs\sigimo
+composer validate --strict
+composer install
+composer dump-autoload -o
+```
+
+Agrega las variables de la Etapa 07 desde `.env.example` y aplica únicamente la nueva migración:
+
+```bat
+C:\xampp\mysql\bin\mysql.exe -u root -p sigimo < database\migrations\007_ftp_evidence_files.sql
+C:\xampp\mysql\bin\mysql.exe -u root -p sigimo < database\seeds.sql
+```
+
+No ejecutes `schema.sql` sobre una base con información.
+
+## Almacenamiento de evidencias
+
+### Modo local de desarrollo
+
+```dotenv
+EVIDENCE_STORAGE_DRIVER=local
+EVIDENCE_LOCAL_ROOT=storage/remote
+```
+
+Los archivos se guardan fuera de `public/`, dentro de un directorio ignorado por Git. Este modo permite probar el módulo sin servidor FTP.
+El adaptador rechaza rutas con `..`, raíces dentro de `public/` y raíces basadas en enlaces simbólicos.
+
+### FTPS recomendado
+
+```dotenv
+EVIDENCE_STORAGE_DRIVER=ftp
+FTP_HOST=ftp.example.com
+FTP_PORT=21
+FTP_USERNAME=sigimo_evidencias
+FTP_PASSWORD=SECRETO_SOLO_EN_ENV
+FTP_ROOT=/sigimo
+FTP_PASSIVE=true
+FTP_TLS=true
+FTP_ALLOW_PLAIN=false
+FTP_TIMEOUT=30
+```
+
+`FTP_TLS=true` utiliza FTPS explícito mediante `ftp_ssl_connect()`. La extensión FTP de PHP no ofrece una opción para validar el certificado del servidor; por ello, usa una red y un proveedor de confianza, credenciales limitadas y un usuario confinado a `FTP_ROOT`. No confundas FTPS con SFTP: SFTP utiliza SSH y no está implementado en esta etapa.
+
+FTP sin cifrado solo debe habilitarse en un laboratorio aislado:
+
+```dotenv
+FTP_TLS=false
+FTP_ALLOW_PLAIN=true
+```
+
+### Organización remota
+
+```text
+FTP_ROOT/
+├── movimientos/
+│   └── AAAA/
+│       └── MM/
+│           └── FOLIO/
+│               └── evidencias/
+│                   └── ev-AAAAMMDDHHMMSS-token-nombre.ext
+├── .sigimo-temp/
+└── .sigimo-trash/
+```
+
+Las áreas `.sigimo-*` son internas, no aparecen en el navegador remoto y no pueden administrarse desde la interfaz.
+
+## Endpoints de evidencias y archivos
+
+| Método | Ruta | Permiso | CSRF | Propósito |
+|---|---|---|---:|---|
+| GET | `/api/evidencias` | `evidencias.ver` | No | Listar y filtrar metadatos. |
+| GET | `/api/evidencias/opciones` | `evidencias.ver` | No | Obtener movimientos y límites. |
+| GET | `/api/evidencias/{id}` | `evidencias.ver` | No | Consultar un metadato activo. |
+| GET | `/api/evidencias/{id}/descargar` | `evidencias.ver` | No | Descargar y verificar integridad. |
+| POST | `/api/movimientos/{id}/evidencias` | `evidencias.crear` | Sí | Cargar `multipart/form-data`. |
+| DELETE | `/api/evidencias/{id}` | `evidencias.eliminar` | Sí | Retirar archivo y conservar historial. |
+| GET | `/api/archivos` | `archivos.administrar` | No | Listar el directorio autorizado. |
+| GET | `/api/archivos/descargar` | `archivos.administrar` | No | Descargar un archivo remoto acotado. |
+| POST | `/api/archivos/directorios` | `archivos.administrar` | Sí | Crear un directorio. |
+| DELETE | `/api/archivos/directorios` | `archivos.administrar` | Sí | Eliminar un directorio vacío. |
+| DELETE | `/api/archivos/archivo` | `archivos.administrar` | Sí | Eliminar un archivo huérfano. |
+
+Un archivo relacionado con una evidencia activa no puede eliminarse desde `/archivos`; debe retirarse desde `/evidencias` para conservar la consistencia de MySQL y la bitácora.
+
+## Seguridad aplicada en la Etapa 07
+
+- Rutas relativas normalizadas; se rechazan `..`, rutas absolutas, unidades de Windows, esquemas y caracteres de control.
+- Directorio raíz remoto fijo y usuario FTP restringido.
+- FTPS habilitado de forma predeterminada y FTP plano bloqueado salvo aceptación explícita.
+- Extensiones admitidas configurables, con PDF, JPEG, PNG y WebP como valores iniciales.
+- MIME detectado mediante `fileinfo`; no se confía en el tipo declarado por el navegador.
+- Rechazo de extensiones ejecutables intermedias como `archivo.php.png`.
+- Límite de tamaño, máximo de evidencias por movimiento y SHA-256.
+- Nombres remotos aleatorios; el nombre original solo se conserva como metadato.
+- Archivos almacenados fuera de `public/` y servidos como descarga autenticada.
+- Promoción desde un nombre temporal antes de insertar metadatos.
+- Compensación remota si la transacción MySQL falla.
+- Papelera temporal para restaurar el archivo cuando falla la baja lógica.
+- CSRF y permisos RBAC en todas las mutaciones.
+- Auditoría de carga, descarga, retiro y administración remota.
+- Descargas con `Content-Disposition: attachment`, `nosniff` y caché deshabilitada.
+- Credenciales exclusivamente en `.env`; no se registran ni se devuelven a la interfaz.
+
+La validación de MIME reduce cargas accidentales o triviales, pero no reemplaza un antivirus. En producción, agrega análisis antimalware en el perímetro o antes de promover el archivo.
+
+## Estructura añadida en la Etapa 07
+
+```text
+app/
+├── Controllers/
+│   ├── Api/
+│   │   ├── EvidenceController.php
+│   │   └── RemoteFileController.php
+│   └── Web/Files/FileController.php
+├── DAO/EvidenceDAO.php
+├── DTO/UploadedFile.php
+├── Exceptions/
+│   ├── ServiceUnavailableException.php
+│   └── StorageException.php
+├── Services/
+│   ├── EvidenceService.php
+│   ├── RemoteFileService.php
+│   └── Storage/
+│       ├── FTPService.php
+│       ├── LocalStorageService.php
+│       ├── PathGuard.php
+│       └── RemoteStorageInterface.php
+└── Validation/EvidenceValidator.php
+
+bin/
+├── check-files.php
+├── files-test.php
+└── storage-test.php
+
+database/migrations/007_ftp_evidence_files.sql
+
+public/assets/js/
+├── evidences.js
+└── remote-files.js
+
+resources/views/
+├── evidence/index.php
+└── files/index.php
+
+storage/remote/.gitkeep
+```
+
+## Documentación de la Etapa 07
+
+- `docs/07-gestion-archivos-ftp-ftps.md`
+- `docs/api/evidencias-archivos.md`
+- `docs/despliegue/07-ftp-ftps.md`
+- `docs/manual-usuario/07-evidencias-archivos.md`
+- `docs/seguridad/07-ftp-evidencias.md`
+- `docs/pruebas/07-matriz-pruebas.md`
+- `docs/pruebas/07-resultados-verificacion.txt`
+
 ## Próxima etapa
 
-La Etapa 07 incorporará gestión remota de evidencias mediante FTP/FTPS, validación de archivos, directorios confinados por folio y sincronización segura de metadatos.
+La Etapa 08 incorporará Dashboard e informes con métricas reales, gráficas, filtros y exportaciones a Excel, PDF y CSV.
