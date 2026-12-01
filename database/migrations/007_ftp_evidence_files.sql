@@ -131,7 +131,7 @@ CALL sigimo_07_add_constraint_if_missing(
 CALL sigimo_07_add_constraint_if_missing(
     'evidencias',
     'chk_evidencias_eliminacion',
-    'ALTER TABLE evidencias ADD CONSTRAINT chk_evidencias_eliminacion CHECK (((estado = ''ACTIVA'') AND eliminado_at IS NULL AND eliminado_por IS NULL AND ruta_papelera IS NULL) OR ((estado = ''ELIMINADA'') AND eliminado_at IS NOT NULL AND ruta_papelera IS NOT NULL))'
+    'ALTER TABLE evidencias ADD CONSTRAINT chk_evidencias_eliminacion CHECK (((estado = ''ACTIVA'') AND eliminado_at IS NULL AND ruta_papelera IS NULL) OR ((estado = ''ELIMINADA'') AND eliminado_at IS NOT NULL AND ruta_papelera IS NOT NULL))'
 
 DROP PROCEDURE IF EXISTS sigimo_07_add_column_if_missing;
 DROP PROCEDURE IF EXISTS sigimo_07_add_index_if_missing;
