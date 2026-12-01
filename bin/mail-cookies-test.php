@@ -67,22 +67,74 @@ $tokenHash = $tokenHasher->hash($token);
 $expect(strlen($tokenHash) === 64 && !hash_equals($token, $tokenHash), 'En persistencia se usaría un HMAC distinto del token original');
 $expect(hash_equals($tokenHash, $tokenHasher->hash($token)), 'El HMAC del token es determinista para la misma APP_KEY');
 
-$strongAppKey = (string) getenv('APP_KEY');
+
+$originalAppKeyEnvExists = array_key_exists('APP_KEY', $_ENV);
+$originalAppKeyEnv = $_ENV['APP_KEY'] ?? null;
+
+$originalAppKeyServerExists = array_key_exists('APP_KEY', $_SERVER);
+$originalAppKeyServer = $_SERVER['APP_KEY'] ?? null;
+
+$originalAppKeyProcess = getenv('APP_KEY');
+
+// Fuerza la clave corta en todas las fuentes que Env::get() consulta.
+$_ENV['APP_KEY'] = 'clave-corta';
+$_SERVER['APP_KEY'] = 'clave-corta';
 putenv('APP_KEY=clave-corta');
+
 $weakConfig = new Config($basePath . '/config');
+
 try {
     (new TokenHasher($weakConfig))->hash($token);
-    $expect(false, 'TokenHasher debe rechazar una APP_KEY menor de 32 caracteres');
+    $expect(
+        false,
+        'TokenHasher debe rechazar una APP_KEY menor de 32 caracteres'
+    );
 } catch (RuntimeException) {
-    $expect(true, 'TokenHasher rechaza una APP_KEY menor de 32 caracteres');
+    $expect(
+        true,
+        'TokenHasher rechaza una APP_KEY menor de 32 caracteres'
+    );
 }
+
 try {
-    (new CookieHelper($weakConfig))->create('sigimo_test', 'valor');
-    $expect(false, 'CookieHelper debe rechazar una APP_KEY menor de 32 caracteres');
+    (new CookieHelper($weakConfig))->create(
+        'sigimo_test',
+        'valor'
+    );
+
+    $expect(
+        false,
+        'CookieHelper debe rechazar una APP_KEY menor de 32 caracteres'
+    );
 } catch (InvalidArgumentException) {
-    $expect(true, 'CookieHelper rechaza una APP_KEY menor de 32 caracteres');
+    $expect(
+        true,
+        'CookieHelper rechaza una APP_KEY menor de 32 caracteres'
+    );
 }
-putenv('APP_KEY=' . $strongAppKey);
+
+// Restaura getenv().
+if ($originalAppKeyProcess === false) {
+    putenv('APP_KEY');
+} else {
+    putenv('APP_KEY=' . $originalAppKeyProcess);
+}
+
+// Restaura $_ENV.
+if ($originalAppKeyEnvExists) {
+    $_ENV['APP_KEY'] = $originalAppKeyEnv;
+} else {
+    unset($_ENV['APP_KEY']);
+}
+
+// Restaura $_SERVER.
+if ($originalAppKeyServerExists) {
+    $_SERVER['APP_KEY'] = $originalAppKeyServer;
+} else {
+    unset($_SERVER['APP_KEY']);
+}
+
+
 
 $header = $cookieHelper->create('sigimo_test', 'valor sensible a integridad', time() + 3600, [
     'secure' => true,
