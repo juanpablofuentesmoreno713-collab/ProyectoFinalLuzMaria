@@ -1,0 +1,84 @@
+SIGIMO 0.9.0 — RESULTADOS DE VERIFICACIÓN DE LA ETAPA 09
+Fecha: 2026-11-27
+Entorno local de construcción:
+  PHP: 8.4.24 CLI NTS
+  Node.js: 22.16.0
+  Sistema: Debian GNU/Linux 13
+  Composer: no disponible
+  PDO drivers: ninguno
+  pdo_mysql: no disponible
+  MySQL/MariaDB: no disponible
+
+1. PRUEBAS DE REGRESIÓN HEREDADAS
+
+  Seguridad                 28/28   OK
+  Catálogos                 32/32   OK
+  Inventario                37/37   OK
+  Correo y cookies          39/39   OK
+  Archivos y evidencias     40/40   OK
+  Dashboard e informes      56/56   OK
+  Smoke HTTP                86/86   OK
+  ------------------------------------------------
+  TOTAL                    318/318  OK
+
+2. PRUEBAS NUEVAS
+
+  Métodos unitarios definidos:       28
+  Métodos funcionales definidos:      8
+  Métodos de integración definidos:  25
+  Total definido:                    61
+
+  Ejecución local mediante arnés externo de compatibilidad:
+    Unitarias + funcionales: 36 OK, 0 fallos
+    Integración:             25 omitidas por ausencia de pdo_mysql
+
+  Nota: el arnés solo permitió ejecutar los métodos y sus aserciones básicas.
+  La ejecución oficial con PHPUnit 11.5 no se realizó localmente porque no
+  estaban disponibles Composer, PHPUnit ni las extensiones DOM/XML requeridas.
+
+3. SINTAXIS Y AUDITORÍA
+
+  php bin/lint-php.php
+    Archivos revisados: 226
+    Fallos: 0
+
+  php bin/lint-js.php --required
+    JavaScript revisado: 13 archivos
+    Fallos: 0
+
+  php bin/security-audit.php
+    Errores: 0
+
+  YAML de GitHub Actions y Dependabot:
+    Archivos analizados: 4
+    Errores de parseo: 0
+
+4. CORRECCIONES DERIVADAS
+
+  FIX-09-001  Comparación decimal exacta al desactivar productos.
+  FIX-09-002  Comparación decimal exacta al desactivar almacenes y clasificar Dashboard.
+  FIX-09-003  Neutralización de fórmula precedida por salto de línea.
+  FIX-09-004  Liberación de PDO antes de pcntl_fork en prueba concurrente.
+  FIX-09-005  Lanzador PHPUnit compatible con proxies PHP y BAT de Windows.
+
+5. PENDIENTE DE EJECUCIÓN REAL
+
+  - composer validate --strict --no-check-publish
+  - composer install
+  - composer audit --locked --no-interaction
+  - PHPUnit 11.5 oficial: unit y functional
+  - 25 pruebas PHPUnit de integración con MySQL
+  - prueba multiproceso con pcntl y dos conexiones PDO reales
+  - workflows de GitHub Actions
+  - Dependency Review en un Pull Request real
+
+6. RESULTADO DE ESTA ENTREGA
+
+  Código y configuración: IMPLEMENTADOS
+  Regresión local: APROBADA, 318/318
+  Lógica nueva sin infraestructura: EJECUTADA, 36/36 con arnés local
+  Integración MySQL: PENDIENTE
+  CI remoto: CONFIGURADO, NO EJECUTADO
+  Auditoría de dependencias: CONFIGURADA, NO EJECUTADA LOCALMENTE
+
+No se declara como aprobada ninguna prueba que no haya sido ejecutada.

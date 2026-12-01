@@ -3,6 +3,7 @@
 .env
 .env.*
 !.env.example
+!.env.testing.example
 
 # Archivos generados en ejecución
 /storage/logs/*
@@ -21,6 +22,9 @@
 # Cobertura y pruebas
 /.phpunit.cache/
 /coverage/
+/build/
+/tools/*.phar
+/.phpunit.result.cache
 
 # IDE y sistema operativo
 /.idea/

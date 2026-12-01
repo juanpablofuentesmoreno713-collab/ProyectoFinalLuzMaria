@@ -13,6 +13,7 @@ use App\DTO\PaginatedResult;
 use App\Exceptions\ConflictException;
 use App\Exceptions\NotFoundException;
 use App\Exceptions\ValidationException;
+use App\Helpers\Decimal;
 use App\Validation\CatalogValidator;
 use PDO;
 use PDOException;
@@ -170,7 +171,7 @@ final class ProductService
 
             $totalStock = $this->productDAO->totalStock($productId, $pdo);
 
-            if ((float) $totalStock > 0.0001) {
+            if (Decimal::compare((string) $totalStock, '0.000') > 0) {
                 throw new ConflictException(
                     'No se puede desactivar un producto que todavía tiene existencias.',
                     ['stock_total' => $totalStock]

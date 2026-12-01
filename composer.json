@@ -44,13 +44,8 @@
         "test:catalogs": "@php bin/catalogs-test.php",
         "test:smoke": "@php bin/smoke-test.php",
         "test": [
-            "@test:security",
-            "@test:catalogs",
-            "@test:inventory",
-            "@test:mail-cookies",
-            "@test:files",
-            "@test:reports",
-            "@test:smoke"
+            "@test:legacy",
+            "@test:phpunit"
         ],
         "app:key": "@php bin/generate-key.php",
         "db:admin": "@php bin/create-admin.php",
@@ -65,7 +60,36 @@
         "test:files": "@php bin/files-test.php",
         "storage:test": "@php bin/storage-test.php",
         "check:reports": "@php bin/check-reports.php",
-        "test:reports": "@php bin/reports-test.php"
+        "test:reports": "@php bin/reports-test.php",
+        "lint:php": "@php bin/lint-php.php",
+        "lint:js": "@php bin/lint-js.php --required",
+        "security:scan": "@php bin/security-audit.php",
+        "security:dependencies": "@composer audit --locked --no-interaction",
+        "test:legacy": [
+            "@test:security",
+            "@test:catalogs",
+            "@test:inventory",
+            "@test:mail-cookies",
+            "@test:files",
+            "@test:reports",
+            "@test:smoke"
+        ],
+        "test:phpunit": "@php bin/run-phpunit.php",
+        "test:unit": "@php bin/run-phpunit.php --testsuite unit",
+        "test:functional": "@php bin/run-phpunit.php --testsuite functional",
+        "test:integration": "@php bin/run-phpunit.php --testsuite integration",
+        "ci:quality": [
+            "@lint:php",
+            "@lint:js",
+            "@security:scan",
+            "@security:dependencies",
+            "@test:legacy",
+            "@test:unit",
+            "@test:functional"
+        ],
+        "ci:integration": [
+            "@test:integration"
+        ]
     },
     "config": {
         "optimize-autoloader": true,
@@ -73,5 +97,18 @@
         "platform-check": true
     },
     "minimum-stability": "stable",
-    "prefer-stable": true
+    "prefer-stable": true,
+    "scripts-descriptions": {
+        "lint:php": "Comprueba la sintaxis de todos los archivos PHP del proyecto.",
+        "lint:js": "Comprueba la sintaxis JavaScript mediante Node.js.",
+        "security:scan": "Ejecuta verificaciones locales de secretos, archivos sensibles y configuraciones defensivas.",
+        "security:dependencies": "Consulta avisos de seguridad para las versiones bloqueadas en composer.lock.",
+        "test:legacy": "Ejecuta las comprobaciones acumuladas de las etapas 03 a 08.",
+        "test:phpunit": "Ejecuta todas las suites PHPUnit configuradas.",
+        "test:unit": "Ejecuta únicamente pruebas unitarias.",
+        "test:functional": "Ejecuta pruebas funcionales HTTP sin base de datos.",
+        "test:integration": "Ejecuta integración contra la base de datos de pruebas.",
+        "ci:quality": "Replica localmente el trabajo de calidad del flujo de CI.",
+        "ci:integration": "Ejecuta la suite de integración después de preparar MySQL."
+    }
 }

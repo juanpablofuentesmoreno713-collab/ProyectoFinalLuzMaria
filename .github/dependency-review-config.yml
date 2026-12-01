@@ -1,0 +1,16 @@
+fail-on-severity: moderate
+fail-on-scopes:
+  - runtime
+  - development
+  - unknown
+allow-licenses:
+  - MIT
+  - LGPL-2.1
+  - LGPL-2.1-only
+  - LGPL-2.1-or-later
+  - LGPL-3.0-or-later
+comment-summary-in-pr: never
+retry-on-snapshot-warnings: true
+retry-on-snapshot-warnings-timeout: 180
+show-patched-versions: true
+warn-only: false

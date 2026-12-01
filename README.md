@@ -12,12 +12,13 @@ Proyecto académico acumulado desarrollado por etapas:
 6. Correo electrónico y cookies.
 7. Gestión de archivos FTP/FTPS y evidencias digitales.
 8. Dashboard e informes.
+9. Pruebas e integración continua.
 
-La aplicación usa PHP 8.2+ nativo orientado a objetos, MVC/N-Capas, Composer y PSR-4, Apache, MySQL/MariaDB, PDO, DAO, servicios, Helpers, Middleware, Bootstrap 5, JavaScript, Fetch API, PHPMailer, FTP/FTPS, Chart.js, PhpSpreadsheet, Dompdf, CSV nativo y un Router personalizado.
+La aplicación usa PHP 8.2+ nativo orientado a objetos, MVC/N-Capas, Composer y PSR-4, Apache, MySQL/MariaDB, PDO, DAO, servicios, Helpers, Middleware, Bootstrap 5, JavaScript, Fetch API, PHPMailer, FTP/FTPS, Chart.js, PhpSpreadsheet, Dompdf, CSV nativo, PHPUnit 11.5, GitHub Actions y un Router personalizado.
 
 ## Estado actual
 
-La versión **0.8.0** incorpora:
+La versión **0.9.0** incorpora:
 
 - Autenticación, sesiones seguras y RBAC.
 - CRUD AJAX de categorías, productos y almacenes.
@@ -51,6 +52,15 @@ La versión **0.8.0** incorpora:
 - Exportaciones CSV, Excel y PDF que respetan los filtros aplicados.
 - Neutralización de fórmulas en CSV/XLSX y auditoría de exportaciones.
 - Protección adicional del informe de bitácora mediante `bitacora.ver`.
+- PHPUnit organizado en suites unitarias, funcionales y de integración.
+- Base de datos `*_test` reconstruida desde `schema.sql` y `seeds.sql`.
+- Integración real con MySQL 8.4 dentro de GitHub Actions.
+- Prueba multiproceso de salidas concurrentes para impedir stock negativo.
+- Workflow de calidad sobre PHP 8.2 y PHP 8.4.
+- Auditoría estática de seguridad, `composer audit --locked` y Dependency Review.
+- Dependabot para Composer y GitHub Actions.
+- Reportes JUnit y artefactos de diagnóstico retenidos por CI.
+- Correcciones de precisión decimal y neutralización de fórmulas detectadas por las nuevas pruebas.
 
 El CRUD de productos no modifica cantidades. Toda existencia cambia únicamente mediante un movimiento confirmado o su compensación.
 
@@ -958,6 +968,79 @@ storage/exports/.gitkeep
 - `docs/pruebas/08-matriz-pruebas.md`
 - `docs/pruebas/08-resultados-verificacion.txt`
 
+## Etapa 09: pruebas e integración continua
+
+Configuración principal:
+
+```text
+phpunit.xml
+tests/Unit/
+tests/Functional/
+tests/Integration/
+tests/Support/
+.github/workflows/ci.yml
+.github/workflows/dependency-review.yml
+.github/dependabot.yml
+```
+
+Comandos locales:
+
+```powershell
+composer lint:php
+composer lint:js
+composer security:scan
+composer security:dependencies
+composer test:legacy
+composer test:unit
+composer test:functional
+composer test:integration
+```
+
+Para preparar la base de integración:
+
+```powershell
+Copy-Item .env.testing.example .env.testing
+php bin/test-db-reset.php
+```
+
+`TEST_DB_DATABASE` debe terminar en `_test`. El script se niega a reconstruir una base con otro nombre. Las pruebas de integración crean el esquema real, ejecutan semillas y validan catálogos, autenticación, tokens, movimientos, rollback, concurrencia, evidencias e informes.
+
+GitHub Actions ejecuta dos trabajos de calidad en PHP 8.2 y 8.4, y un trabajo obligatorio con MySQL 8.4 y PHP 8.2. Los resultados JUnit y los reportes de auditoría se publican como artefactos.
+
+### Estado de verificación de la Etapa 09
+
+Ejecutado en el entorno de construcción:
+
+```text
+Regresión CLI acumulada:                     318/318
+Pruebas unitarias con arnés local:             28/28
+Pruebas funcionales con arnés local:             8/8
+Sintaxis PHP:                      226 archivos, 0 errores
+Sintaxis JavaScript:                13 archivos, 0 errores
+Auditoría estática propia:                      0 errores
+```
+
+Pendiente en un entorno con Composer y MySQL:
+
+```text
+Ejecución oficial con PHPUnit 11.5
+25 pruebas de integración con MySQL
+composer audit --locked
+GitHub Actions y Dependency Review
+```
+
+No se declara aprobada ninguna comprobación pendiente.
+
+## Documentación de la Etapa 09
+
+- `docs/09-pruebas-integracion-continua.md`
+- `docs/github/09-integracion-continua.md`
+- `docs/seguridad/09-auditoria-seguridad.md`
+- `docs/pruebas/09-plan-pruebas.md`
+- `docs/pruebas/09-matriz-pruebas.md`
+- `docs/pruebas/09-resultados-verificacion.txt`
+- `docs/correcciones/09-correcciones.md`
+
 ## Próxima etapa
 
-La Etapa 09 incorporará PHPUnit, pruebas de integración con MySQL, GitHub Actions, auditoría de dependencias y correcciones derivadas de la verificación completa.
+La Etapa 10 cubrirá despliegue, HTTPS, publicación, respaldos, manual técnico final y manual de usuario consolidado.

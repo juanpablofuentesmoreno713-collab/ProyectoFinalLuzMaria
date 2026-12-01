@@ -11,6 +11,7 @@ use App\DTO\PaginatedResult;
 use App\Exceptions\ConflictException;
 use App\Exceptions\NotFoundException;
 use App\Exceptions\ValidationException;
+use App\Helpers\Decimal;
 use App\Validation\CatalogValidator;
 use PDO;
 use PDOException;
@@ -146,7 +147,7 @@ final class WarehouseService
 
             $totalStock = $this->warehouseDAO->totalStock($warehouseId, $pdo);
 
-            if ((float) $totalStock > 0.0001) {
+            if (Decimal::compare((string) $totalStock, '0.000') > 0) {
                 throw new ConflictException(
                     'No se puede desactivar un almacén que todavía contiene existencias.',
                     ['stock_total' => $totalStock]

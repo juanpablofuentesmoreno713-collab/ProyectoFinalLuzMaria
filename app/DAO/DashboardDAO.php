@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\DAO;
 
+use App\Helpers\Decimal;
 use PDO;
 
 final class DashboardDAO extends AbstractDAO
@@ -209,7 +210,7 @@ final class DashboardDAO extends AbstractDAO
             'unidad_medida' => (string) $row['unidad_medida'],
             'stock_minimo' => (string) $row['stock_minimo'],
             'cantidad_total' => (string) $row['cantidad_total'],
-            'estado' => (float) $row['cantidad_total'] <= 0 ? 'agotado' : 'bajo',
+            'estado' => Decimal::compare((string) $row['cantidad_total'], '0.000') <= 0 ? 'agotado' : 'bajo',
         ], $statement->fetchAll());
     }
 }
