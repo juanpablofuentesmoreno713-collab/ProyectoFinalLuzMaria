@@ -206,12 +206,12 @@ CREATE TABLE movimientos (
     CONSTRAINT uq_movimientos_folio UNIQUE (folio),
     CONSTRAINT uq_movimientos_usuario_idempotencia UNIQUE (usuario_id, idempotency_key),
     CONSTRAINT uq_movimientos_compensado UNIQUE (movimiento_compensado_id),
-    CONSTRAINT fk_movimientos_origen
-        FOREIGN KEY (almacen_origen_id) REFERENCES almacenes (id)
-        ON UPDATE CASCADE ON DELETE RESTRICT,
-    CONSTRAINT fk_movimientos_destino
-        FOREIGN KEY (almacen_destino_id) REFERENCES almacenes (id)
-        ON UPDATE CASCADE ON DELETE RESTRICT,
+
+CONSTRAINT fk_movimientos_origen
+    FOREIGN KEY (almacen_origen_id) REFERENCES almacenes (id),
+CONSTRAINT fk_movimientos_destino
+    FOREIGN KEY (almacen_destino_id) REFERENCES almacenes (id),
+
     CONSTRAINT fk_movimientos_usuario
         FOREIGN KEY (usuario_id) REFERENCES usuarios (id)
         ON UPDATE CASCADE ON DELETE RESTRICT,
@@ -301,10 +301,13 @@ CREATE TABLE evidencias (
     CONSTRAINT fk_evidencias_usuario
         FOREIGN KEY (usuario_id) REFERENCES usuarios (id)
         ON UPDATE CASCADE ON DELETE RESTRICT,
+
     CONSTRAINT fk_evidencias_eliminado_por
         FOREIGN KEY (eliminado_por) REFERENCES usuarios (id)
         ON UPDATE CASCADE ON DELETE SET NULL,
+
     CONSTRAINT chk_evidencias_tamano CHECK (tamano_bytes > 0),
+
     CONSTRAINT chk_evidencias_eliminacion CHECK (
         (
             estado = 'ACTIVA'
