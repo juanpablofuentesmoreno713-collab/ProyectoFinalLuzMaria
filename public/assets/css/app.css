@@ -235,3 +235,42 @@ code {
 [data-bs-theme="dark"] .sidebar-link:hover {
     background: rgba(255, 255, 255, .08);
 }
+
+/* Etapa 08: Dashboard e informes. */
+.dashboard-metric {
+    border-left: .25rem solid var(--bs-primary) !important;
+}
+
+.dashboard-chart-wrap {
+    position: relative;
+    min-height: 22rem;
+}
+
+.dashboard-chart-wrap canvas {
+    width: 100% !important;
+    height: 22rem !important;
+}
+
+.dashboard-table {
+    min-width: 980px;
+}
+
+.report-table {
+    min-width: 1080px;
+}
+
+.report-table th {
+    white-space: nowrap;
+}
+
+#report-summary > div {
+    min-width: 10rem;
+}
+
+@media (max-width: 575.98px) {
+    .dashboard-chart-wrap,
+    .dashboard-chart-wrap canvas {
+        min-height: 18rem;
+        height: 18rem !important;
+    }
+}

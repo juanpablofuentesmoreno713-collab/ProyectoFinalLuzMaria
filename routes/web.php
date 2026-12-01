@@ -15,6 +15,7 @@ use App\Controllers\Web\Inventory\InventoryController;
 use App\Controllers\Web\PasswordController;
 use App\Controllers\Web\PreferenceController;
 use App\Controllers\Web\ProfileController;
+use App\Controllers\Web\Reports\ReportController;
 use App\Core\Router;
 use App\Middleware\AuthMiddleware;
 use App\Middleware\CsrfMiddleware;
@@ -43,6 +44,9 @@ return static function (Router $router): void {
         $router->group('', static function (Router $router): void {
             $router->get('/dashboard', [DashboardController::class, 'index'], [
                 [PermissionMiddleware::class, ['permission' => 'dashboard.ver']],
+            ]);
+            $router->get('/reportes', [ReportController::class, 'index'], [
+                [PermissionMiddleware::class, ['permission' => 'reportes.ver']],
             ]);
             $router->post('/logout', [AuthController::class, 'logout'], [CsrfMiddleware::class]);
             $router->get('/perfil', [ProfileController::class, 'show']);

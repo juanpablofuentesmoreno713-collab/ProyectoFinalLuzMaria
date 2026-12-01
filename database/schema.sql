@@ -234,7 +234,8 @@ CREATE TABLE movimientos (
     INDEX idx_movimientos_origen_fecha (almacen_origen_id, fecha_movimiento),
     INDEX idx_movimientos_destino_fecha (almacen_destino_id, fecha_movimiento),
     INDEX idx_movimientos_estado (estado),
-    INDEX idx_movimientos_tipo_estado_fecha (tipo, estado, fecha_movimiento)
+    INDEX idx_movimientos_tipo_estado_fecha (tipo, estado, fecha_movimiento),
+    INDEX idx_movimientos_estado_fecha (estado, fecha_movimiento)
 ) ENGINE=InnoDB;
 
 CREATE TABLE detalle_movimientos (
@@ -271,7 +272,8 @@ CREATE TABLE detalle_movimientos (
     CONSTRAINT chk_detalle_stock_destino_resultante CHECK (
         stock_destino_resultante IS NULL OR stock_destino_resultante >= 0
     ),
-    INDEX idx_detalle_producto_movimiento (producto_id, movimiento_id)
+    INDEX idx_detalle_producto_movimiento (producto_id, movimiento_id),
+    INDEX idx_detalle_movimiento_cantidad (movimiento_id, cantidad)
 ) ENGINE=InnoDB;
 
 CREATE TABLE evidencias (
@@ -320,7 +322,8 @@ CREATE TABLE evidencias (
     INDEX idx_evidencias_usuario_fecha (usuario_id, created_at),
     INDEX idx_evidencias_estado_movimiento_fecha (estado, movimiento_id, created_at),
     INDEX idx_evidencias_checksum (movimiento_id, checksum_sha256, estado),
-    INDEX idx_evidencias_eliminado_fecha (eliminado_por, eliminado_at)
+    INDEX idx_evidencias_eliminado_fecha (eliminado_por, eliminado_at),
+    INDEX idx_evidencias_estado_fecha (estado, created_at)
 ) ENGINE=InnoDB;
 
 CREATE TABLE recuperaciones_password (

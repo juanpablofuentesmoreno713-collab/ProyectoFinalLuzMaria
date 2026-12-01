@@ -45,6 +45,7 @@ C:\xampp\mysql\bin\mysql.exe -u root -p sigimo < database\migrations\004_catalog
 C:\xampp\mysql\bin\mysql.exe -u root -p sigimo < database\migrations\005_inventory_movements.sql
 C:\xampp\mysql\bin\mysql.exe -u root -p sigimo < database\migrations\006_mail_cookies.sql
 C:\xampp\mysql\bin\mysql.exe -u root -p sigimo < database\migrations\007_ftp_evidence_files.sql
+C:\xampp\mysql\bin\mysql.exe -u root -p sigimo < database\migrations\008_dashboard_reports.sql
 C:\xampp\mysql\bin\mysql.exe -u root -p sigimo < database\seeds.sql
 ```
 
@@ -55,6 +56,7 @@ C:\xampp\mysql\bin\mysql.exe -u root -p sigimo < database\migrations\004_catalog
 C:\xampp\mysql\bin\mysql.exe -u root -p sigimo < database\migrations\005_inventory_movements.sql
 C:\xampp\mysql\bin\mysql.exe -u root -p sigimo < database\migrations\006_mail_cookies.sql
 C:\xampp\mysql\bin\mysql.exe -u root -p sigimo < database\migrations\007_ftp_evidence_files.sql
+C:\xampp\mysql\bin\mysql.exe -u root -p sigimo < database\migrations\008_dashboard_reports.sql
 C:\xampp\mysql\bin\mysql.exe -u root -p sigimo < database\seeds.sql
 ```
 
@@ -64,22 +66,32 @@ C:\xampp\mysql\bin\mysql.exe -u root -p sigimo < database\seeds.sql
 C:\xampp\mysql\bin\mysql.exe -u root -p sigimo < database\migrations\005_inventory_movements.sql
 C:\xampp\mysql\bin\mysql.exe -u root -p sigimo < database\migrations\006_mail_cookies.sql
 C:\xampp\mysql\bin\mysql.exe -u root -p sigimo < database\migrations\007_ftp_evidence_files.sql
+C:\xampp\mysql\bin\mysql.exe -u root -p sigimo < database\migrations\008_dashboard_reports.sql
 C:\xampp\mysql\bin\mysql.exe -u root -p sigimo < database\seeds.sql
 ```
 
 ### Desde la Etapa 05
 
 ```bat
-C:\xampp\mysql\bin\mysqldump.exe -u root -p --single-transaction sigimo > sigimo_antes_etapa07.sql
+C:\xampp\mysql\bin\mysqldump.exe -u root -p --single-transaction sigimo > sigimo_antes_etapa08.sql
 C:\xampp\mysql\bin\mysql.exe -u root -p sigimo < database\migrations\006_mail_cookies.sql
 C:\xampp\mysql\bin\mysql.exe -u root -p sigimo < database\migrations\007_ftp_evidence_files.sql
+C:\xampp\mysql\bin\mysql.exe -u root -p sigimo < database\migrations\008_dashboard_reports.sql
 ```
 
 ### Desde la Etapa 06
 
 ```bat
-C:\xampp\mysql\bin\mysqldump.exe -u root -p --single-transaction sigimo > sigimo_antes_etapa07.sql
+C:\xampp\mysql\bin\mysqldump.exe -u root -p --single-transaction sigimo > sigimo_antes_etapa08.sql
 C:\xampp\mysql\bin\mysql.exe -u root -p sigimo < database\migrations\007_ftp_evidence_files.sql
+C:\xampp\mysql\bin\mysql.exe -u root -p sigimo < database\migrations\008_dashboard_reports.sql
+```
+
+### Desde la Etapa 07
+
+```bat
+C:\xampp\mysql\bin\mysqldump.exe -u root -p --single-transaction sigimo > sigimo_antes_etapa08.sql
+C:\xampp\mysql\bin\mysql.exe -u root -p sigimo < database\migrations\008_dashboard_reports.sql
 ```
 
 ## 3. Propósito de las migraciones
@@ -123,6 +135,15 @@ Los movimientos anteriores a esta migración conservarán snapshots nulos porque
 - Conserva las filas anteriores como evidencias activas.
 - No mueve archivos por sí sola: la conciliación de metadatos y almacenamiento debe verificarse antes de migrar datos heredados.
 - Puede volver a ejecutarse sin duplicar columnas, índices o restricciones.
+
+### `008_dashboard_reports.sql`
+
+- Agrega `idx_movimientos_estado_fecha` para series y filtros por estado/fecha.
+- Agrega `idx_evidencias_estado_fecha` para conteos y filtros de evidencias activas.
+- Agrega `idx_detalle_movimiento_cantidad` para agregaciones por movimiento.
+- No crea tablas duplicadas ni modifica registros operativos.
+- Consulta `information_schema.statistics` antes de crear cada índice.
+- Puede ejecutarse nuevamente sin duplicar índices.
 
 ## 4. Integridad de tokens y sesiones
 
@@ -221,6 +242,10 @@ SHOW CREATE TABLE recuperaciones_password;
 SHOW CREATE TABLE solicitudes_password;
 SHOW CREATE TABLE evidencias;
 
+SHOW INDEX FROM movimientos WHERE Key_name = 'idx_movimientos_estado_fecha';
+SHOW INDEX FROM evidencias WHERE Key_name = 'idx_evidencias_estado_fecha';
+SHOW INDEX FROM detalle_movimientos WHERE Key_name = 'idx_detalle_movimiento_cantidad';
+
 SELECT clave
 FROM permisos
 WHERE clave IN (
@@ -243,6 +268,7 @@ Verificación automatizada:
 php bin/check-inventory.php --db
 php bin/check-mail.php --db
 php bin/check-files.php --db
+php bin/check-reports.php --db
 ```
 
 ## 8. Respaldo antes de migrar
@@ -250,7 +276,7 @@ php bin/check-files.php --db
 Realiza un respaldo:
 
 ```bat
-C:\xampp\mysql\bin\mysqldump.exe -u root -p --single-transaction sigimo > sigimo_antes_etapa07.sql
+C:\xampp\mysql\bin\mysqldump.exe -u root -p --single-transaction sigimo > sigimo_antes_etapa08.sql
 ```
 
 Restaura en una base de prueba antes de aplicar la migración en un entorno con información importante.

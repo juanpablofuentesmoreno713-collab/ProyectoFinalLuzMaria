@@ -196,7 +196,11 @@ document.addEventListener("DOMContentLoaded", () => {
                 }
             }
 
-            details.push({producto_id: productId, cantidad: quantity, index});
+            details.push({
+    producto_id: productId,
+    cantidad: quantity,
+    index
+});
         });
 
         if (details.length === 0) {

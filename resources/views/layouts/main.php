@@ -13,8 +13,8 @@
 <body class="bg-body-tertiary <?= ($preferences['density'] ?? 'comfortable') === 'compact' ? 'density-compact' : '' ?>">
 <nav class="navbar navbar-expand-lg bg-dark navbar-dark shadow-sm sticky-top">
     <div class="container-fluid px-lg-4">
-        <a class="navbar-brand fw-semibold" href="<?= $e($url('/dashboard')) ?>">SIGIMO</a>
-        <span class="navbar-text d-none d-md-inline small">Etapa 07 · Evidencias FTP/FTPS</span>
+        <a class="navbar-brand fw-semibold" href="<?= $e($url($can('dashboard.ver') ? '/dashboard' : '/')) ?>">SIGIMO</a>
+        <span class="navbar-text d-none d-md-inline small">Etapa 08 · Dashboard e informes</span>
         <?php if ($isAuthenticated): ?>
             <div class="dropdown ms-auto">
                 <button class="btn btn-dark dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">
@@ -42,7 +42,9 @@
             <aside class="col-lg-2 col-xl-2 sidebar bg-body border-end p-3">
                 <nav aria-label="Navegación principal">
                     <div class="small text-uppercase text-secondary fw-semibold mb-2">Principal</div>
-                    <a class="sidebar-link" href="<?= $e($url('/dashboard')) ?>">Dashboard</a>
+                    <?php if ($can('dashboard.ver')): ?>
+                        <a class="sidebar-link" href="<?= $e($url('/dashboard')) ?>">Dashboard</a>
+                    <?php endif; ?>
                     <a class="sidebar-link" href="<?= $e($url('/perfil')) ?>">Mi perfil</a>
                     <a class="sidebar-link" href="<?= $e($url('/preferencias')) ?>">Preferencias</a>
 
@@ -82,6 +84,11 @@
                         <a class="sidebar-link" href="<?= $e($url('/evidencias')) ?>">Evidencias digitales</a>
                     <?php endif; ?>
 
+                    <?php if ($can('reportes.ver')): ?>
+                        <div class="small text-uppercase text-secondary fw-semibold mt-4 mb-2">Análisis</div>
+                        <a class="sidebar-link" href="<?= $e($url('/reportes')) ?>">Informes dinámicos</a>
+                    <?php endif; ?>
+
                     <?php if ($can('usuarios.administrar') || $can('roles.administrar') || $can('permisos.administrar') || $can('bitacora.ver')): ?>
                         <div class="small text-uppercase text-secondary fw-semibold mt-4 mb-2">Administración</div>
                         <?php if ($can('usuarios.administrar')): ?>
@@ -105,7 +112,7 @@
                     <?php endif; ?>
 
                     <div class="small text-uppercase text-secondary fw-semibold mt-4 mb-2">Próxima etapa</div>
-                    <span class="sidebar-link disabled">Dashboard e informes</span>
+                    <span class="sidebar-link disabled">Pruebas e integración continua</span>
                 </nav>
             </aside>
         <?php endif; ?>
@@ -126,6 +133,9 @@
 
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
 <script src="<?= $e($asset('js/app.js')) ?>" defer></script>
+<?php foreach (($pageExternalScripts ?? []) as $externalScript): ?>
+    <script src="<?= $e((string) $externalScript) ?>" defer></script>
+<?php endforeach; ?>
 <?php foreach (($pageScripts ?? []) as $pageScript): ?>
     <script src="<?= $e($asset((string) $pageScript)) ?>" defer></script>
 <?php endforeach; ?>

@@ -21,7 +21,7 @@
             <?php require dirname(__DIR__) . '/partials/alerts.php'; ?>
             <?= $content ?>
             <p class="text-center small text-secondary mt-4 mb-0">
-                Etapa 06 · Correo electrónico y cookies · <?= $e($currentYear) ?>
+                SIGIMO 0.8 · Acceso seguro · <?= $e($currentYear) ?>
             </p>
         </div>
     </div>

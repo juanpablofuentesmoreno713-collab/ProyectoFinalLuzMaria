@@ -28,7 +28,13 @@ $composerContents = (string) file_get_contents($basePath . '/composer.json');
 $composer = json_decode($composerContents, true);
 $lock = json_decode((string) file_get_contents($basePath . '/composer.lock'), true);
 $add(isset($composer['require']['phpmailer/phpmailer']) ? 'OK' : 'ERROR', 'Dependencia PHPMailer declarada', $composer['require']['phpmailer/phpmailer'] ?? 'No declarada');
-$lockedVersion = $lock['packages'][0]['version'] ?? null;
+$lockedVersion = null;
+foreach (($lock['packages'] ?? []) as $package) {
+    if (is_array($package) && ($package['name'] ?? null) === 'phpmailer/phpmailer') {
+        $lockedVersion = $package['version'] ?? null;
+        break;
+    }
+}
 $add($lockedVersion === 'v7.2.0' ? 'OK' : 'ERROR', 'Versión bloqueada', is_string($lockedVersion) ? $lockedVersion : 'No encontrada');
 
 // Replica Composer\Package\Locker::getContentHash() para detectar un lock

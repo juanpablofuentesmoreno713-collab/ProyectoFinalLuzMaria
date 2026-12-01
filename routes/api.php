@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Controllers\Api\AuthController;
 use App\Controllers\Api\CategoryController;
+use App\Controllers\Api\DashboardController;
 use App\Controllers\Api\EvidenceController;
 use App\Controllers\Api\HealthController;
 use App\Controllers\Api\InventoryController;
@@ -11,6 +12,7 @@ use App\Controllers\Api\MovementController;
 use App\Controllers\Api\PasswordController;
 use App\Controllers\Api\PreferenceController;
 use App\Controllers\Api\RemoteFileController;
+use App\Controllers\Api\ReportController;
 use App\Controllers\Api\ProductController;
 use App\Controllers\Api\WarehouseController;
 use App\Core\Router;
@@ -42,6 +44,15 @@ return static function (Router $router): void {
         }, [NoCacheMiddleware::class, AuthMiddleware::class]);
 
         $router->group('', static function (Router $router): void {
+            $dashboardView = [[PermissionMiddleware::class, ['permission' => 'dashboard.ver']]];
+            $reportView = [[PermissionMiddleware::class, ['permission' => 'reportes.ver']]];
+            $reportExport = [[PermissionMiddleware::class, ['permission' => 'reportes.exportar']]];
+
+            $router->get('/dashboard', [DashboardController::class, 'index'], $dashboardView);
+            $router->get('/reportes/opciones', [ReportController::class, 'options'], $reportView);
+            $router->get('/reportes/{report}/exportar', [ReportController::class, 'export'], $reportExport);
+            $router->get('/reportes/{report}', [ReportController::class, 'show'], $reportView);
+
             $router->get('/preferencias', [PreferenceController::class, 'show']);
             $router->put('/preferencias', [PreferenceController::class, 'update'], [CsrfMiddleware::class]);
             $router->delete('/preferencias', [PreferenceController::class, 'destroy'], [CsrfMiddleware::class]);

@@ -153,6 +153,40 @@ $remoteFilesApi = $application->handle(Request::create(
 ));
 smokeExpect($remoteFilesApi->status() === 401, 'La API de archivos remotos devuelve 401 sin sesión');
 
+$reportsPage = $application->handle(Request::create('GET', '/reportes'));
+smokeExpect($reportsPage->status() === 302, 'La página de informes redirige sin autenticación');
+smokeExpect(($reportsPage->headers()['Location'] ?? '') === '/login', 'Informes redirige a /login');
+
+$dashboardApi = $application->handle(Request::create(
+    'GET',
+    '/api/dashboard',
+    headers: ['Accept' => 'application/json']
+));
+smokeExpect($dashboardApi->status() === 401, 'La API del Dashboard devuelve 401 sin sesión');
+
+$reportOptionsApi = $application->handle(Request::create(
+    'GET',
+    '/api/reportes/opciones',
+    headers: ['Accept' => 'application/json']
+));
+smokeExpect($reportOptionsApi->status() === 401, 'Las opciones de informes exigen autenticación');
+
+$reportApi = $application->handle(Request::create(
+    'GET',
+    '/api/reportes/inventario-general',
+    headers: ['Accept' => 'application/json']
+));
+$reportApiPayload = json_decode($reportApi->body(), true);
+smokeExpect($reportApi->status() === 401, 'La consulta de informes devuelve 401 sin sesión');
+smokeExpect(($reportApiPayload['success'] ?? null) === false, 'El 401 de informes conserva el contrato JSON');
+
+$reportExportApi = $application->handle(Request::create(
+    'GET',
+    '/api/reportes/inventario-general/exportar?format=csv',
+    headers: ['Accept' => 'application/json']
+));
+smokeExpect($reportExportApi->status() === 401, 'La exportación exige autenticación y permiso');
+
 $movementMutation = $application->handle(Request::create(
     'POST',
     '/api/movimientos/entradas',

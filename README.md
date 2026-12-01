@@ -11,12 +11,13 @@ Proyecto académico acumulado desarrollado por etapas:
 5. Inventario y movimientos.
 6. Correo electrónico y cookies.
 7. Gestión de archivos FTP/FTPS y evidencias digitales.
+8. Dashboard e informes.
 
-La aplicación usa PHP 8.2+ nativo orientado a objetos, MVC/N-Capas, Composer y PSR-4, Apache, MySQL/MariaDB, PDO, DAO, servicios, Helpers, Middleware, Bootstrap 5, JavaScript, Fetch API, PHPMailer, FTP/FTPS y un Router personalizado.
+La aplicación usa PHP 8.2+ nativo orientado a objetos, MVC/N-Capas, Composer y PSR-4, Apache, MySQL/MariaDB, PDO, DAO, servicios, Helpers, Middleware, Bootstrap 5, JavaScript, Fetch API, PHPMailer, FTP/FTPS, Chart.js, PhpSpreadsheet, Dompdf, CSV nativo y un Router personalizado.
 
 ## Estado actual
 
-La versión **0.7.0** incorpora:
+La versión **0.8.0** incorpora:
 
 - Autenticación, sesiones seguras y RBAC.
 - CRUD AJAX de categorías, productos y almacenes.
@@ -43,6 +44,13 @@ La versión **0.7.0** incorpora:
 - Administrador remoto para navegar, crear y retirar directorios vacíos y archivos huérfanos.
 - Validación por extensión, MIME real, tamaño y SHA-256.
 - Confinamiento de rutas, nombres remotos aleatorios y compensación ante fallos entre MySQL y el almacenamiento.
+- Dashboard con indicadores calculados desde la base de datos.
+- Gráficas de entradas, salidas, transferencias y distribución por almacén.
+- Últimos movimientos, evidencias y alertas de abastecimiento.
+- Doce informes operativos con filtros, paginación y resúmenes globales.
+- Exportaciones CSV, Excel y PDF que respetan los filtros aplicados.
+- Neutralización de fórmulas en CSV/XLSX y auditoría de exportaciones.
+- Protección adicional del informe de bitácora mediante `bitacora.ver`.
 
 El CRUD de productos no modifica cantidades. Toda existencia cambia únicamente mediante un movimiento confirmado o su compensación.
 
@@ -51,7 +59,7 @@ El CRUD de productos no modifica cantidades. Toda existencia cambia únicamente 
 - Windows 10/11 o un servidor compatible con PHP.
 - XAMPP con PHP 8.2 o superior, Apache y MySQL/MariaDB.
 - Composer 2.
-- Extensiones PHP `pdo`, `pdo_mysql`, `session`, `json`, `openssl`, `filter`, `ctype`, `hash`, `fileinfo` y `ftp`.
+- Extensiones PHP `pdo`, `pdo_mysql`, `session`, `json`, `openssl`, `filter`, `ctype`, `hash`, `fileinfo`, `ftp`, `dom`, `gd`, `iconv`, `libxml`, `mbstring`, `simplexml`, `xml`, `xmlreader`, `xmlwriter`, `zip` y `zlib`.
 - Git.
 - Navegador moderno con Fetch API y JavaScript.
 - Servidor SMTP para producción o pruebas reales.
@@ -80,7 +88,7 @@ C:\xampp\htdocs\sigimo
 composer install
 ```
 
-Composer instalará PHPMailer y generará `vendor/autoload.php` para los namespaces `App\` y `PHPMailer\PHPMailer\`.
+Composer instalará PHPMailer, PhpSpreadsheet y Dompdf, además de generar `vendor/autoload.php` para `App\` y las dependencias externas.
 
 ### 3. Configurar el entorno
 
@@ -139,6 +147,19 @@ EVIDENCE_ALLOWED_EXTENSIONS=pdf,jpg,jpeg,png,webp
 EVIDENCE_VERIFY_DOWNLOAD_CHECKSUM=true
 FTP_TLS=true
 FTP_ALLOW_PLAIN=false
+
+REPORT_DEFAULT_PER_PAGE=25
+REPORT_MAX_PER_PAGE=100
+REPORT_MAX_EXPORT_ROWS=50000
+REPORT_MAX_DATE_RANGE_DAYS=366
+REPORT_EXPORT_PATH=storage/exports
+REPORT_CSV_DELIMITER=,
+DASHBOARD_DEFAULT_DAYS=30
+DASHBOARD_MAX_DAYS=366
+DASHBOARD_LATEST_MOVEMENTS=10
+DASHBOARD_WAREHOUSE_LIMIT=12
+DASHBOARD_LOW_STOCK_LIMIT=8
+CHART_JS_URL=https://cdn.jsdelivr.net/npm/chart.js@4.6.2/dist/chart.umd.min.js
 ```
 
 En producción:
@@ -439,6 +460,8 @@ Contrato JSON:
 
 | Ruta | Acceso | Propósito |
 |---|---|---|
+| `/dashboard` | `dashboard.ver` | Consultar indicadores y gráficas. |
+| `/reportes` | `reportes.ver` | Consultar informes; exportar requiere `reportes.exportar`. |
 | `/olvide-password` | Público | Solicitar recuperación. |
 | `/perfil` | Autenticado | Perfil y cambio confirmado por correo. |
 | `/preferencias` | Autenticado | Preferencias de interfaz. |
@@ -465,6 +488,7 @@ composer check:catalogs
 composer check:inventory
 composer check:mail
 composer check:files
+composer check:reports
 composer storage:test
 composer test
 ```
@@ -478,6 +502,7 @@ php bin/check-catalogs.php --db
 php bin/check-inventory.php --db
 php bin/check-mail.php --db
 php bin/check-files.php --db
+php bin/check-reports.php --db
 ```
 
 Para probar el servidor FTP/FTPS configurado, sin utilizar datos de producción:
@@ -496,8 +521,10 @@ Resultados de las suites independientes de MySQL incluidas en esta entrega:
 - Inventario: **37/37**.
 - Correo y cookies: **39/39**.
 - Archivos y evidencias: **40/40**.
-- Pruebas rápidas: **79/79**.
-- Total: **255 comprobaciones, 0 fallos**.
+- Dashboard e informes: **56/56**.
+- Pruebas rápidas: **86/86**.
+- Total: **318 comprobaciones, 0 fallos**.
+- Exportación CSV: **ejecutada correctamente**.
 - Ciclo completo del adaptador local: **aprobado**.
 
 Las operaciones persistentes, la migración MySQL, la concurrencia real, el envío SMTP y la conexión a un servidor FTP/FTPS real deben ejecutarse en XAMPP o en un entorno de integración antes de marcarse como aprobadas.
@@ -506,7 +533,7 @@ Las operaciones persistentes, la migración MySQL, la concurrencia real, el env�
 
 | Comando | Propósito |
 |---|---|
-| `composer install` | Instala PHPMailer y genera autoload PSR-4. |
+| `composer install` | Instala PHPMailer, PhpSpreadsheet, Dompdf y genera autoload PSR-4. |
 | `composer serve` | Inicia el servidor integrado de PHP. |
 | `composer check` | Verifica requisitos generales. |
 | `composer check:auth` | Verifica autenticación, RBAC y bitácora. |
@@ -514,13 +541,15 @@ Las operaciones persistentes, la migración MySQL, la concurrencia real, el env�
 | `composer check:inventory` | Verifica inventario y movimientos. |
 | `composer check:mail` | Verifica correo, cookies, APP_KEY y archivos de la Etapa 06. |
 | `composer check:files` | Verifica configuración, extensiones y estructura de evidencias. |
+| `composer check:reports` | Verifica dependencias, extensiones, configuración e índices de informes. |
 | `composer test:security` | Ejecuta 28 pruebas de seguridad. |
 | `composer test:catalogs` | Ejecuta 32 pruebas de catálogos. |
 | `composer test:inventory` | Ejecuta 37 pruebas de inventario. |
 | `composer test:mail-cookies` | Ejecuta 39 pruebas de correo y cookies. |
 | `composer test:files` | Ejecuta 40 pruebas de rutas, almacenamiento, validación y vistas. |
-| `composer test:smoke` | Ejecuta 79 pruebas rápidas. |
-| `composer test` | Ejecuta las seis suites acumuladas. |
+| `composer test:reports` | Ejecuta 56 pruebas de Dashboard, filtros, exportación y RBAC. |
+| `composer test:smoke` | Ejecuta 86 pruebas rápidas. |
+| `composer test` | Ejecuta las siete suites acumuladas. |
 | `composer mail:test -- --to=correo` | Envía un mensaje al transporte configurado. |
 | `composer storage:test` | Ejecuta un ciclo no destructivo sobre el transporte de archivos configurado. |
 | `composer app:key` | Genera `APP_KEY`. |
@@ -815,6 +844,120 @@ storage/remote/.gitkeep
 - `docs/pruebas/07-matriz-pruebas.md`
 - `docs/pruebas/07-resultados-verificacion.txt`
 
+## Actualización desde la Etapa 07
+
+Realiza un respaldo:
+
+```bat
+C:\xampp\mysql\bin\mysqldump.exe -u root -p --single-transaction sigimo > sigimo_antes_etapa08.sql
+```
+
+Después de sustituir el código:
+
+```powershell
+cd C:\xampp\htdocs\sigimo
+composer validate --strict
+composer install
+composer dump-autoload -o
+```
+
+Agrega al `.env` las variables `REPORT_*`, `DASHBOARD_*` y `CHART_JS_URL` incluidas en `.env.example`.
+
+Aplica únicamente la migración nueva:
+
+```bat
+C:\xampp\mysql\bin\mysql.exe -u root -p sigimo < database\migrations\008_dashboard_reports.sql
+```
+
+No ejecutes `schema.sql` sobre una base que ya contiene información.
+
+## Dashboard e informes
+
+Rutas principales:
+
+```text
+GET /dashboard
+GET /reportes
+GET /api/dashboard
+GET /api/reportes/opciones
+GET /api/reportes/{report}
+GET /api/reportes/{report}/exportar?format=csv|xlsx|pdf
+```
+
+Permisos:
+
+```text
+dashboard.ver
+reportes.ver
+reportes.exportar
+bitacora.ver
+```
+
+Informes:
+
+```text
+Catálogo de productos
+Inventario general
+Inventario por almacén
+Existencias por categoría
+Productos con stock bajo
+Productos agotados
+Historial de entradas
+Historial de salidas
+Historial de transferencias
+Kardex por producto
+Valor referencial del inventario
+Bitácora de operaciones
+```
+
+El informe de bitácora requiere `bitacora.ver` además del permiso general. CSV utiliza `fputcsv()`, XLSX utiliza PhpSpreadsheet y PDF utiliza Dompdf. Los textos que comienzan por caracteres de fórmula se neutralizan antes de exportarse.
+
+## Estructura añadida en la Etapa 08
+
+```text
+app/
+├── Controllers/Api/DashboardController.php
+├── Controllers/Api/ReportController.php
+├── Controllers/Web/DashboardController.php
+├── Controllers/Web/Reports/ReportController.php
+├── DAO/DashboardDAO.php
+├── DAO/ReportDAO.php
+├── DTO/ReportExport.php
+├── Helpers/SpreadsheetSanitizer.php
+├── Services/DashboardService.php
+├── Services/ReportService.php
+├── Services/ReportExportService.php
+├── Services/Export/
+│   ├── CsvReportExporter.php
+│   ├── ExcelReportExporter.php
+│   ├── PdfReportExporter.php
+│   ├── ReportExporterInterface.php
+│   └── ReportValueFormatter.php
+└── Validation/ReportValidator.php
+
+bin/
+├── check-reports.php
+└── reports-test.php
+
+config/reports.php
+database/migrations/008_dashboard_reports.sql
+public/assets/js/dashboard.js
+public/assets/js/reports.js
+resources/views/dashboard/index.php
+resources/views/reports/index.php
+storage/exports/.gitkeep
+```
+
+## Documentación de la Etapa 08
+
+- `docs/08-dashboard-informes.md`
+- `docs/api/dashboard-informes.md`
+- `docs/despliegue/08-dependencias-exportacion.md`
+- `docs/manual-usuario/08-dashboard-informes.md`
+- `docs/seguridad/08-informes-exportaciones.md`
+- `docs/pruebas/08-matriz-pruebas.md`
+- `docs/pruebas/08-resultados-verificacion.txt`
+
 ## Próxima etapa
 
-La Etapa 08 incorporará Dashboard e informes con métricas reales, gráficas, filtros y exportaciones a Excel, PDF y CSV.
+La Etapa 09 incorporará PHPUnit, pruebas de integración con MySQL, GitHub Actions, auditoría de dependencias y correcciones derivadas de la verificación completa.
