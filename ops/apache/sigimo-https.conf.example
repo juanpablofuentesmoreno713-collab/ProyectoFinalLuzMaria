@@ -1,0 +1,41 @@
+# Requiere: ssl, headers, rewrite, proxy y proxy_fcgi.
+# Ajusta dominio, rutas de certificados y socket PHP-FPM.
+<VirtualHost *:443>
+    ServerName inventario.example.com
+    DocumentRoot /var/www/sigimo/current/public
+    DirectoryIndex index.php
+
+    SSLEngine on
+    SSLCertificateFile /etc/letsencrypt/live/inventario.example.com/fullchain.pem
+    SSLCertificateKeyFile /etc/letsencrypt/live/inventario.example.com/privkey.pem
+    SSLProtocol -all +TLSv1.2 +TLSv1.3
+    Protocols h2 http/1.1
+
+    <Directory /var/www/sigimo/current/public>
+        Options -Indexes -MultiViews
+        AllowOverride None
+        Require all granted
+
+        RewriteEngine On
+        RewriteCond %{REQUEST_FILENAME} !-f
+        RewriteCond %{REQUEST_FILENAME} !-d
+        RewriteRule ^ index.php [QSA,L]
+
+        <FilesMatch "^\.">
+            Require all denied
+        </FilesMatch>
+    </Directory>
+
+    <FilesMatch "\.php$">
+        SetHandler "proxy:unix:/run/php/php8.2-fpm.sock|fcgi://localhost/"
+    </FilesMatch>
+
+    # 10 MiB de evidencia más margen para multipart/form-data.
+    LimitRequestBody 12582912
+
+    Header always set Strict-Transport-Security "max-age=31536000; includeSubDomains"
+    Header always unset X-Powered-By
+
+    ErrorLog ${APACHE_LOG_DIR}/sigimo-https-error.log
+    CustomLog ${APACHE_LOG_DIR}/sigimo-https-access.log combined
+</VirtualHost>

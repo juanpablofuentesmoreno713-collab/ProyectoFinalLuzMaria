@@ -1,0 +1,8 @@
+# Directivas globales recomendadas. Valida con apachectl configtest.
+ServerTokens Prod
+ServerSignature Off
+TraceEnable Off
+Timeout 60
+KeepAlive On
+KeepAliveTimeout 5
+RequestReadTimeout header=20-40,MinRate=500 body=20,MinRate=500

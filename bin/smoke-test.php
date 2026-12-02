@@ -45,6 +45,155 @@ smokeExpect($login->status() === 200, 'GET /login devuelve 200');
 smokeExpect(str_contains($login->body(), 'Iniciar sesión'), 'La pantalla de acceso se renderiza');
 smokeExpect(str_contains($login->body(), 'name="_token"'), 'El formulario contiene token CSRF');
 smokeExpect(str_contains((string) ($login->headers()['Cache-Control'] ?? ''), 'no-store'), 'La pantalla de acceso no se almacena en caché');
+smokeExpect(str_contains($login->body(), '/olvide-password'), 'El login enlaza el flujo de recuperación de contraseña');
+smokeExpect(str_contains($login->body(), 'data-theme-preference="auto"'), 'El layout público incluye la preferencia de tema');
+
+$forgot = $application->handle(Request::create('GET', '/olvide-password'));
+smokeExpect($forgot->status() === 200, 'GET /olvide-password devuelve 200');
+smokeExpect(str_contains($forgot->body(), 'la respuesta será la misma'), 'La recuperación explica su respuesta no enumerativa');
+
+$resetInvalid = $application->handle(Request::create('GET', '/restablecer-password?token=invalido'));
+smokeExpect($resetInvalid->status() === 200, 'Un enlace de recuperación inválido se presenta de forma controlada');
+smokeExpect(str_contains($resetInvalid->body(), 'Solicitar otro enlace'), 'La vista inválida permite solicitar un nuevo enlace');
+
+$changeInvalid = $application->handle(Request::create('GET', '/confirmar-cambio-password?token=invalido'));
+smokeExpect($changeInvalid->status() === 200, 'Un enlace de confirmación inválido se presenta de forma controlada');
+
+$forgotWithoutCsrf = $application->handle(Request::create(
+    'POST',
+    '/api/auth/password/forgot',
+    body: ['email' => 'persona@example.test'],
+    headers: ['Accept' => 'application/json']
+));
+smokeExpect($forgotWithoutCsrf->status() === 403, 'La solicitud de recuperación por API exige CSRF');
+
+$preferencePage = $application->handle(Request::create('GET', '/preferencias'));
+smokeExpect($preferencePage->status() === 302, 'La página de preferencias redirige sin autenticación');
+
+$preferenceApi = $application->handle(Request::create(
+    'GET',
+    '/api/preferencias',
+    headers: ['Accept' => 'application/json']
+));
+smokeExpect($preferenceApi->status() === 401, 'La API de preferencias devuelve 401 sin sesión');
+
+$catalogPage = $application->handle(Request::create('GET', '/productos'));
+smokeExpect($catalogPage->status() === 302, 'Una página de catálogo redirige sin autenticación');
+smokeExpect(($catalogPage->headers()['Location'] ?? '') === '/login', 'La página de catálogo redirige a /login');
+
+$catalogApi = $application->handle(Request::create(
+    'GET',
+    '/api/productos',
+    headers: ['Accept' => 'application/json']
+));
+$catalogApiPayload = json_decode($catalogApi->body(), true);
+smokeExpect($catalogApi->status() === 401, 'La API de catálogos devuelve 401 sin sesión');
+smokeExpect(($catalogApiPayload['success'] ?? null) === false, 'El 401 de catálogos conserva el contrato JSON');
+
+$inventoryPage = $application->handle(Request::create('GET', '/existencias'));
+smokeExpect($inventoryPage->status() === 302, 'La página de existencias redirige sin autenticación');
+smokeExpect(($inventoryPage->headers()['Location'] ?? '') === '/login', 'Existencias redirige a /login');
+
+$movementPage = $application->handle(Request::create('GET', '/movimientos'));
+smokeExpect($movementPage->status() === 302, 'La página de movimientos redirige sin autenticación');
+smokeExpect(($movementPage->headers()['Location'] ?? '') === '/login', 'Movimientos redirige a /login');
+
+$inventoryApi = $application->handle(Request::create(
+    'GET',
+    '/api/existencias',
+    headers: ['Accept' => 'application/json']
+));
+$inventoryApiPayload = json_decode($inventoryApi->body(), true);
+smokeExpect($inventoryApi->status() === 401, 'La API de existencias devuelve 401 sin sesión');
+smokeExpect(($inventoryApiPayload['success'] ?? null) === false, 'El 401 de existencias conserva el contrato JSON');
+
+$movementApi = $application->handle(Request::create(
+    'GET',
+    '/api/movimientos',
+    headers: ['Accept' => 'application/json']
+));
+$movementApiPayload = json_decode($movementApi->body(), true);
+smokeExpect($movementApi->status() === 401, 'La API de movimientos devuelve 401 sin sesión');
+smokeExpect(($movementApiPayload['success'] ?? null) === false, 'El 401 de movimientos conserva el contrato JSON');
+
+$kardexApi = $application->handle(Request::create(
+    'GET',
+    '/api/kardex',
+    headers: ['Accept' => 'application/json']
+));
+smokeExpect($kardexApi->status() === 401, 'La API de Kardex devuelve 401 sin sesión');
+
+$evidencePage = $application->handle(Request::create('GET', '/evidencias'));
+smokeExpect($evidencePage->status() === 302, 'La página de evidencias redirige sin autenticación');
+smokeExpect(($evidencePage->headers()['Location'] ?? '') === '/login', 'Evidencias redirige a /login');
+
+$remoteFilesPage = $application->handle(Request::create('GET', '/archivos'));
+smokeExpect($remoteFilesPage->status() === 302, 'El administrador remoto redirige sin autenticación');
+
+$evidenceApi = $application->handle(Request::create(
+    'GET',
+    '/api/evidencias',
+    headers: ['Accept' => 'application/json']
+));
+$evidenceApiPayload = json_decode($evidenceApi->body(), true);
+smokeExpect($evidenceApi->status() === 401, 'La API de evidencias devuelve 401 sin sesión');
+smokeExpect(($evidenceApiPayload['success'] ?? null) === false, 'El 401 de evidencias conserva el contrato JSON');
+
+$evidenceUpload = $application->handle(Request::create(
+    'POST',
+    '/api/movimientos/1/evidencias',
+    headers: ['Accept' => 'application/json']
+));
+smokeExpect($evidenceUpload->status() === 401, 'La carga de evidencias exige autenticación antes de procesar archivos');
+
+$remoteFilesApi = $application->handle(Request::create(
+    'GET',
+    '/api/archivos',
+    headers: ['Accept' => 'application/json']
+));
+smokeExpect($remoteFilesApi->status() === 401, 'La API de archivos remotos devuelve 401 sin sesión');
+
+$reportsPage = $application->handle(Request::create('GET', '/reportes'));
+smokeExpect($reportsPage->status() === 302, 'La página de informes redirige sin autenticación');
+smokeExpect(($reportsPage->headers()['Location'] ?? '') === '/login', 'Informes redirige a /login');
+
+$dashboardApi = $application->handle(Request::create(
+    'GET',
+    '/api/dashboard',
+    headers: ['Accept' => 'application/json']
+));
+smokeExpect($dashboardApi->status() === 401, 'La API del Dashboard devuelve 401 sin sesión');
+
+$reportOptionsApi = $application->handle(Request::create(
+    'GET',
+    '/api/reportes/opciones',
+    headers: ['Accept' => 'application/json']
+));
+smokeExpect($reportOptionsApi->status() === 401, 'Las opciones de informes exigen autenticación');
+
+$reportApi = $application->handle(Request::create(
+    'GET',
+    '/api/reportes/inventario-general',
+    headers: ['Accept' => 'application/json']
+));
+$reportApiPayload = json_decode($reportApi->body(), true);
+smokeExpect($reportApi->status() === 401, 'La consulta de informes devuelve 401 sin sesión');
+smokeExpect(($reportApiPayload['success'] ?? null) === false, 'El 401 de informes conserva el contrato JSON');
+
+$reportExportApi = $application->handle(Request::create(
+    'GET',
+    '/api/reportes/inventario-general/exportar?format=csv',
+    headers: ['Accept' => 'application/json']
+));
+smokeExpect($reportExportApi->status() === 401, 'La exportación exige autenticación y permiso');
+
+$movementMutation = $application->handle(Request::create(
+    'POST',
+    '/api/movimientos/entradas',
+    body: ['almacen_destino_id' => 1, 'detalles' => []],
+    headers: ['Accept' => 'application/json']
+));
+smokeExpect($movementMutation->status() === 401, 'Una mutación de inventario sin sesión devuelve 401 antes de procesar datos');
 
 $private = $application->handle(Request::create('GET', '/dashboard'));
 smokeExpect($private->status() === 302, 'Una ruta privada redirige sin autenticación');

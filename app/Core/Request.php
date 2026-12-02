@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Core;
 
+use App\DTO\UploadedFile;
 use App\Exceptions\HttpException;
 use JsonException;
 
@@ -24,6 +25,8 @@ final class Request
      * @param array<string, mixed> $body
      * @param array<string, string> $headers
      * @param array<string, mixed> $server
+     * @param array<string, string> $cookies
+     * @param array<string, UploadedFile> $files
      */
     private function __construct(
         private readonly string $method,
@@ -32,7 +35,9 @@ final class Request
         private readonly array $body,
         private readonly array $headers,
         private readonly array $server,
-        private readonly string $rawBody = ''
+        private readonly string $rawBody = '',
+        private readonly array $cookies = [],
+        private readonly array $files = []
     ) {
     }
 
@@ -68,7 +73,9 @@ final class Request
             $body,
             $headers,
             $server,
-            $rawBody
+            $rawBody,
+            is_array($_COOKIE) ? $_COOKIE : [],
+            self::normalizeFiles(is_array($_FILES) ? $_FILES : [])
         );
     }
 
@@ -79,6 +86,8 @@ final class Request
      * @param array<string, mixed> $body
      * @param array<string, string> $headers
      * @param array<string, mixed> $server
+     * @param array<string, string> $cookies
+     * @param array<string, UploadedFile|array<string, mixed>> $files
      */
     public static function create(
         string $method,
@@ -87,7 +96,9 @@ final class Request
         array $body = [],
         array $headers = [],
         array $server = [],
-        string $basePath = ''
+        string $basePath = '',
+        array $cookies = [],
+        array $files = []
     ): self {
         $path = parse_url($uri, PHP_URL_PATH) ?: '/';
         $uriQuery = parse_url($uri, PHP_URL_QUERY);
@@ -117,7 +128,9 @@ final class Request
             $body,
             $normalizedHeaders,
             $server,
-            ''
+            '',
+            $cookies,
+            self::normalizeFiles($files)
         );
     }
 
@@ -185,6 +198,41 @@ final class Request
     public function rawBody(): string
     {
         return $this->rawBody;
+    }
+
+    public function cookie(string $name, ?string $default = null): ?string
+    {
+        $value = $this->cookies[$name] ?? $default;
+
+        return is_string($value) ? $value : $default;
+    }
+
+    /** @return array<string, string> */
+    public function cookies(): array
+    {
+        $cookies = [];
+
+        foreach ($this->cookies as $name => $value) {
+            if (is_string($name) && is_string($value)) {
+                $cookies[$name] = $value;
+            }
+        }
+
+        return $cookies;
+    }
+
+
+    public function file(string $name): ?UploadedFile
+    {
+        $file = $this->files[$name] ?? null;
+
+        return $file instanceof UploadedFile ? $file : null;
+    }
+
+    /** @return array<string, UploadedFile> */
+    public function files(): array
+    {
+        return $this->files;
     }
 
     public function expectsJson(): bool
@@ -278,6 +326,33 @@ final class Request
         }
 
         return [];
+    }
+
+
+    /**
+     * @param array<string, UploadedFile|array<string, mixed>> $files
+     * @return array<string, UploadedFile>
+     */
+    private static function normalizeFiles(array $files): array
+    {
+        $normalized = [];
+
+        foreach ($files as $name => $file) {
+            if (!is_string($name)) {
+                continue;
+            }
+
+            if ($file instanceof UploadedFile) {
+                $normalized[$name] = $file;
+                continue;
+            }
+
+            if (is_array($file) && !is_array($file['name'] ?? null)) {
+                $normalized[$name] = UploadedFile::fromArray($file);
+            }
+        }
+
+        return $normalized;
     }
 
     /** @param array<string, mixed> $server */

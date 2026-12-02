@@ -1,0 +1,199 @@
+name: CI
+
+on:
+  push:
+    branches:
+      - main
+      - develop
+      - 'feature/**'
+      - 'fix/**'
+      - 'release/**'
+  pull_request:
+    branches:
+      - main
+      - develop
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  COMPOSER_NO_INTERACTION: '1'
+  COMPOSER_PROCESS_TIMEOUT: '0'
+  APP_ENV: testing
+  APP_DEBUG: 'false'
+  APP_URL: http://127.0.0.1
+  APP_KEY: testing-key-change-me-0123456789abcdef
+  MAIL_TRANSPORT: log
+  MAIL_FROM_ADDRESS: pruebas@example.test
+  MAIL_FROM_NAME: SIGIMO CI
+  EVIDENCE_STORAGE_DRIVER: local
+  EVIDENCE_LOCAL_ROOT: storage/temp/test-remote
+
+jobs:
+  quality:
+    name: Calidad · PHP ${{ matrix.php }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        php: ['8.2', '8.4']
+
+    steps:
+      - name: Obtener código
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Configurar PHP
+        uses: shivammathur/setup-php@2.40.0
+        with:
+          php-version: ${{ matrix.php }}
+          extensions: dom, fileinfo, ftp, gd, iconv, libxml, mbstring, openssl, pdo, pdo_mysql, simplexml, xml, xmlreader, xmlwriter, zip, zlib
+          coverage: none
+          tools: composer:v2, phpunit:11.5
+
+      - name: Configurar Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+          package-manager-cache: false
+
+      - name: Validar definición de Composer
+        run: composer validate --strict --no-check-publish
+
+      - name: Instalar dependencias bloqueadas
+        run: composer install --prefer-dist --no-progress --optimize-autoloader
+
+      - name: Preparar directorios de resultados
+        run: mkdir -p build/logs build/security
+
+      - name: Revisar sintaxis PHP
+        run: composer lint:php
+
+      - name: Revisar sintaxis JavaScript
+        run: composer lint:js
+
+      - name: Ejecutar auditoría estática de seguridad
+        run: composer security:scan
+
+      - name: Auditar dependencias bloqueadas
+        shell: bash
+        run: |
+          set +e
+          composer audit --locked --no-interaction --format=json > build/security/composer-audit.json
+          status=$?
+          set -e
+          cat build/security/composer-audit.json
+          exit "$status"
+
+      - name: Ejecutar verificaciones acumuladas
+        run: composer test:legacy
+
+      - name: Ejecutar pruebas unitarias PHPUnit
+        run: php bin/run-phpunit.php --testsuite unit --log-junit build/logs/junit-unit-php-${{ matrix.php }}.xml
+
+      - name: Ejecutar pruebas funcionales PHPUnit
+        run: php bin/run-phpunit.php --testsuite functional --log-junit build/logs/junit-functional-php-${{ matrix.php }}.xml
+
+      - name: Publicar resultados de calidad
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: quality-php-${{ matrix.php }}
+          path: |
+            build/logs/*.xml
+            build/security/*.json
+            storage/logs/*.log
+          if-no-files-found: warn
+          retention-days: 14
+
+  integration-mysql:
+    name: Integración · MySQL 8.4 · PHP 8.2
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    needs: quality
+    env:
+      TEST_DB_HOST: 127.0.0.1
+      TEST_DB_PORT: '3306'
+      TEST_DB_DATABASE: sigimo_test
+      TEST_DB_USERNAME: sigimo_test
+      TEST_DB_PASSWORD: sigimo_test
+      DB_HOST: 127.0.0.1
+      DB_PORT: '3306'
+      DB_DATABASE: sigimo_test
+      DB_USERNAME: sigimo_test
+      DB_PASSWORD: sigimo_test
+      DB_CHARSET: utf8mb4
+      DB_COLLATION: utf8mb4_unicode_ci
+      DB_TIMEZONE: ''
+      DB_HEALTH_REQUIRED: 'true'
+
+    services:
+      mysql:
+        image: mysql:8.4
+        env:
+          MYSQL_ROOT_PASSWORD: root_ci_only
+          MYSQL_DATABASE: sigimo_test
+          MYSQL_USER: sigimo_test
+          MYSQL_PASSWORD: sigimo_test
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping --host=127.0.0.1 --user=root --password=root_ci_only"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=12
+
+    steps:
+      - name: Obtener código
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Configurar PHP y herramientas
+        uses: shivammathur/setup-php@2.40.0
+        with:
+          php-version: '8.2'
+          extensions: dom, fileinfo, ftp, gd, iconv, libxml, mbstring, openssl, pcntl, pdo, pdo_mysql, simplexml, xml, xmlreader, xmlwriter, zip, zlib
+          coverage: none
+          tools: composer:v2, phpunit:11.5
+
+      - name: Instalar dependencias bloqueadas
+        run: composer install --prefer-dist --no-progress --optimize-autoloader
+
+      - name: Preparar directorios de resultados
+        run: mkdir -p build/logs storage/temp/test-mail storage/temp/test-remote
+
+      - name: Reiniciar esquema de pruebas
+        run: php bin/test-db-reset.php
+
+      - name: Ejecutar integración con MySQL
+        run: php bin/run-phpunit.php --testsuite integration --log-junit build/logs/junit-integration-mysql.xml
+
+      - name: Verificar estructura acumulada
+        run: |
+          php bin/check.php --db
+          php bin/check-auth.php --db
+          php bin/check-catalogs.php --db
+          php bin/check-inventory.php --db
+          php bin/check-mail.php --db
+          php bin/check-files.php --db
+          php bin/check-reports.php --db
+
+      - name: Publicar resultados de integración
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: integration-mysql-php-8.2
+          path: |
+            build/logs/*.xml
+            storage/logs/*.log
+            storage/temp/*.log
+          if-no-files-found: warn
+          retention-days: 14

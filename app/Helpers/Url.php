@@ -20,6 +20,17 @@ final class Url
         return ($basePath === '' ? '' : $basePath) . ($path === '/' ? '/' : $path);
     }
 
+    public function absolute(string $path = '/'): string
+    {
+        $appUrl = rtrim((string) $this->config->get('app.url', ''), '/');
+
+        if ($appUrl === '') {
+            return $this->to($path);
+        }
+
+        return $appUrl . $this->to($path);
+    }
+
     public function isSafeInternal(string $url): bool
     {
         if ($url === '' || !str_starts_with($url, '/') || str_starts_with($url, '//')) {

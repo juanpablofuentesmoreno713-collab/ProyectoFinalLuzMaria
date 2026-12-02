@@ -12,10 +12,19 @@ use App\Core\Session\NativeSessionStore;
 use App\Core\Session\SessionStoreInterface;
 use App\Core\SessionManager;
 use App\Core\View;
+use App\Helpers\CookieHelper;
 use App\Helpers\Logger;
 use App\Helpers\Url;
 use App\Security\CsrfTokenManager;
 use App\Services\AuthService;
+use App\Services\Mail\LogMailer;
+use App\Services\Mail\MailerInterface;
+use App\Services\Mail\PHPMailerMailer;
+use App\Services\PreferenceService;
+use App\Services\Storage\FTPService;
+use App\Services\Storage\LocalStorageService;
+use App\Services\Storage\PathGuard;
+use App\Services\Storage\RemoteStorageInterface;
 
 $basePath = dirname(__DIR__);
 $autoload = $basePath . '/vendor/autoload.php';
@@ -48,7 +57,22 @@ $sessionStore = new NativeSessionStore($config);
 $session = new SessionManager($sessionStore, $config);
 $csrf = new CsrfTokenManager($session);
 $url = new Url($config);
-$view = new View($config, $basePath . '/resources/views', $session, $csrf);
+$cookieHelper = new CookieHelper($config);
+$preferenceService = new PreferenceService($cookieHelper, $config);
+$pathGuard = new PathGuard();
+$storageDriver = strtolower((string) $config->get('storage.driver', 'local'));
+$remoteStorage = match ($storageDriver) {
+    'local' => new LocalStorageService($config, $logger, $pathGuard),
+    'ftp' => new FTPService($config, $logger, $pathGuard),
+    default => throw new RuntimeException('EVIDENCE_STORAGE_DRIVER debe ser local o ftp.'),
+};
+$mailTransport = strtolower((string) $config->get('mail.transport', 'log'));
+$mailer = match ($mailTransport) {
+    'log' => new LogMailer($config, $logger),
+    'smtp' => new PHPMailerMailer($config, $logger),
+    default => throw new RuntimeException('MAIL_TRANSPORT debe ser log o smtp.'),
+};
+$view = new View($config, $basePath . '/resources/views', $session, $csrf, $preferenceService);
 $router = new Router($container);
 
 $container->instance(Config::class, $config);
@@ -60,6 +84,12 @@ $container->instance(NativeSessionStore::class, $sessionStore);
 $container->instance(SessionManager::class, $session);
 $container->instance(CsrfTokenManager::class, $csrf);
 $container->instance(Url::class, $url);
+$container->instance(CookieHelper::class, $cookieHelper);
+$container->instance(PreferenceService::class, $preferenceService);
+$container->instance(PathGuard::class, $pathGuard);
+$container->instance(RemoteStorageInterface::class, $remoteStorage);
+$container->instance($remoteStorage::class, $remoteStorage);
+$container->instance(MailerInterface::class, $mailer);
 $container->instance(View::class, $view);
 $container->instance(Router::class, $router);
 

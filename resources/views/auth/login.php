@@ -37,5 +37,9 @@
 
             <button class="btn btn-primary w-100 py-2" type="submit">Acceder de forma segura</button>
         </form>
+
+        <div class="text-center mt-4">
+            <a href="<?= $e($url('/olvide-password')) ?>">¿Olvidaste tu contraseña?</a>
+        </div>
     </div>
 </div>

@@ -12,6 +12,7 @@ use App\Exceptions\ConflictException;
 use App\Exceptions\ValidationException;
 use App\Helpers\Url;
 use App\Services\AuthService;
+use App\Services\PasswordService;
 use App\Services\UserService;
 
 final class ProfileController extends AbstractWebController
@@ -21,7 +22,8 @@ final class ProfileController extends AbstractWebController
         SessionManager $session,
         Url $url,
         private readonly AuthService $authService,
-        private readonly UserService $userService
+        private readonly UserService $userService,
+        private readonly PasswordService $passwordService
     ) {
         parent::__construct($view, $session, $url);
     }
@@ -53,14 +55,14 @@ final class ProfileController extends AbstractWebController
     public function changePassword(Request $request): Response
     {
         try {
-            $this->authService->changePassword(
+            $this->passwordService->requestAuthenticatedChange(
                 $this->actorId(),
                 (string) $request->input('current_password', ''),
                 (string) $request->input('password', ''),
                 (string) $request->input('password_confirmation', ''),
                 $request
             );
-            $this->session->flash('success', 'La contraseña se actualizó de forma segura.');
+            $this->session->flash('success', 'Se envió un enlace al correo de la cuenta. La contraseña no cambiará hasta confirmar ese enlace.');
 
             return $this->redirect('/perfil');
         } catch (ValidationException|ConflictException $exception) {

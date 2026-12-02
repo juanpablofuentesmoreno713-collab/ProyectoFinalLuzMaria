@@ -1,0 +1,36 @@
+; Fragmento de php.ini para producción. Ajusta límites según el servidor.
+expose_php = Off
+display_errors = Off
+display_startup_errors = Off
+log_errors = On
+error_reporting = E_ALL
+html_errors = Off
+
+memory_limit = 256M
+max_execution_time = 60
+max_input_time = 60
+max_input_vars = 3000
+post_max_size = 12M
+upload_max_filesize = 10M
+max_file_uploads = 20
+
+session.use_strict_mode = 1
+session.use_only_cookies = 1
+session.cookie_httponly = 1
+session.cookie_secure = 1
+session.cookie_samesite = Lax
+session.gc_maxlifetime = 28800
+
+opcache.enable = 1
+opcache.enable_cli = 0
+opcache.memory_consumption = 128
+opcache.interned_strings_buffer = 16
+opcache.max_accelerated_files = 20000
+opcache.validate_timestamps = 1
+opcache.revalidate_freq = 2
+opcache.save_comments = 1
+
+file_uploads = On
+allow_url_include = Off
+cgi.fix_pathinfo = 0
+date.timezone = America/Mexico_City

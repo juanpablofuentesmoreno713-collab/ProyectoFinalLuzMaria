@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Core;
 
 use App\Security\CsrfTokenManager;
+use App\Services\PreferenceService;
 use RuntimeException;
 
 /**
@@ -16,7 +17,8 @@ final class View
         private readonly Config $config,
         private readonly string $viewsPath,
         private readonly SessionManager $session,
-        private readonly CsrfTokenManager $csrf
+        private readonly CsrfTokenManager $csrf,
+        private readonly ?PreferenceService $preferenceService = null
     ) {
     }
 
@@ -111,15 +113,23 @@ final class View
             $oldInput = [];
         }
 
+        $preferences = $this->preferenceService?->currentFromGlobals() ?? [
+            'theme' => 'auto',
+            'per_page' => 15,
+            'density' => 'comfortable',
+            'last_warehouse_id' => null,
+        ];
+
         return [
             'appName' => (string) $this->config->get('app.name', 'SIGIMO'),
-            'appVersion' => (string) $this->config->get('app.version', '0.3.0'),
+            'appVersion' => (string) $this->config->get('app.version', '1.0.0'),
             'appEnvironment' => (string) $this->config->get('app.environment', 'local'),
             'currentYear' => (int) date('Y'),
             'currentUser' => $currentUser,
             'isAuthenticated' => $currentUser !== null,
             'can' => static fn (string $permission): bool => in_array($permission, $permissions, true),
             'csrfToken' => $this->csrf->token(),
+            'preferences' => $preferences,
             'flashMessages' => $this->session->consumeMessages(),
             'validationErrors' => $validationErrors,
             'oldInput' => $oldInput,

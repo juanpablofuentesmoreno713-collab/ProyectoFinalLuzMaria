@@ -1,0 +1,11 @@
+[Unit]
+Description=Ejecutar respaldo diario de SIGIMO
+
+[Timer]
+OnCalendar=*-*-* 02:45:00
+Persistent=true
+RandomizedDelaySec=900
+Unit=sigimo-backup.service
+
+[Install]
+WantedBy=timers.target

@@ -13,10 +13,12 @@ SET FOREIGN_KEY_CHECKS = 0;
 
 DROP TABLE IF EXISTS bitacora;
 DROP TABLE IF EXISTS intentos_login;
+DROP TABLE IF EXISTS solicitudes_password;
 DROP TABLE IF EXISTS recuperaciones_password;
 DROP TABLE IF EXISTS evidencias;
 DROP TABLE IF EXISTS detalle_movimientos;
 DROP TABLE IF EXISTS movimientos;
+DROP TABLE IF EXISTS folio_secuencias;
 DROP TABLE IF EXISTS existencias;
 DROP TABLE IF EXISTS almacenes;
 DROP TABLE IF EXISTS productos;
@@ -37,10 +39,12 @@ CREATE TABLE usuarios (
     activo TINYINT(1) NOT NULL DEFAULT 1,
     ultimo_acceso_at DATETIME NULL,
     password_cambiado_at DATETIME NULL,
+    session_version INT UNSIGNED NOT NULL DEFAULT 1,
     created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
     CONSTRAINT uq_usuarios_email UNIQUE (email),
     CONSTRAINT chk_usuarios_activo CHECK (activo IN (0, 1)),
+    CONSTRAINT chk_usuarios_session_version CHECK (session_version > 0),
     INDEX idx_usuarios_activo_nombre (activo, nombre)
 ) ENGINE=InnoDB;
 
@@ -130,6 +134,8 @@ CREATE TABLE productos (
     CONSTRAINT chk_productos_stock_minimo CHECK (stock_minimo >= 0),
     CONSTRAINT chk_productos_activo CHECK (activo IN (0, 1)),
     INDEX idx_productos_categoria_activo (categoria_id, activo),
+    INDEX idx_productos_categoria_activo_nombre (categoria_id, activo, nombre),
+    INDEX idx_productos_activo_nombre (activo, nombre),
     INDEX idx_productos_nombre (nombre)
 ) ENGINE=InnoDB;
 
@@ -148,6 +154,7 @@ CREATE TABLE almacenes (
         ON UPDATE CASCADE ON DELETE SET NULL,
     CONSTRAINT chk_almacenes_activo CHECK (activo IN (0, 1)),
     INDEX idx_almacenes_activo_nombre (activo, nombre),
+    INDEX idx_almacenes_activo_codigo (activo, codigo),
     INDEX idx_almacenes_responsable (responsable_usuario_id)
 ) ENGINE=InnoDB;
 
@@ -166,7 +173,18 @@ CREATE TABLE existencias (
         ON UPDATE CASCADE ON DELETE RESTRICT,
     CONSTRAINT chk_existencias_cantidad CHECK (cantidad >= 0),
     INDEX idx_existencias_almacen_producto (almacen_id, producto_id),
-    INDEX idx_existencias_cantidad (cantidad)
+    INDEX idx_existencias_cantidad (cantidad),
+    INDEX idx_existencias_producto_cantidad (producto_id, cantidad),
+    INDEX idx_existencias_almacen_cantidad (almacen_id, cantidad)
+) ENGINE=InnoDB;
+
+CREATE TABLE folio_secuencias (
+    fecha DATE NOT NULL,
+    tipo ENUM('ENTRADA', 'SALIDA', 'TRANSFERENCIA', 'ANULACION') NOT NULL,
+    ultimo_numero INT UNSIGNED NOT NULL DEFAULT 1,
+    updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    PRIMARY KEY (fecha, tipo),
+    CONSTRAINT chk_folio_secuencias_numero CHECK (ultimo_numero > 0)
 ) ENGINE=InnoDB;
 
 CREATE TABLE movimientos (
@@ -184,14 +202,16 @@ CREATE TABLE movimientos (
     fecha_movimiento DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    idempotency_key VARCHAR(64) NULL,
     CONSTRAINT uq_movimientos_folio UNIQUE (folio),
+    CONSTRAINT uq_movimientos_usuario_idempotencia UNIQUE (usuario_id, idempotency_key),
     CONSTRAINT uq_movimientos_compensado UNIQUE (movimiento_compensado_id),
-    CONSTRAINT fk_movimientos_origen
-        FOREIGN KEY (almacen_origen_id) REFERENCES almacenes (id)
-        ON UPDATE CASCADE ON DELETE RESTRICT,
-    CONSTRAINT fk_movimientos_destino
-        FOREIGN KEY (almacen_destino_id) REFERENCES almacenes (id)
-        ON UPDATE CASCADE ON DELETE RESTRICT,
+
+CONSTRAINT fk_movimientos_origen
+    FOREIGN KEY (almacen_origen_id) REFERENCES almacenes (id),
+CONSTRAINT fk_movimientos_destino
+    FOREIGN KEY (almacen_destino_id) REFERENCES almacenes (id),
+
     CONSTRAINT fk_movimientos_usuario
         FOREIGN KEY (usuario_id) REFERENCES usuarios (id)
         ON UPDATE CASCADE ON DELETE RESTRICT,
@@ -213,7 +233,9 @@ CREATE TABLE movimientos (
     INDEX idx_movimientos_usuario_fecha (usuario_id, fecha_movimiento),
     INDEX idx_movimientos_origen_fecha (almacen_origen_id, fecha_movimiento),
     INDEX idx_movimientos_destino_fecha (almacen_destino_id, fecha_movimiento),
-    INDEX idx_movimientos_estado (estado)
+    INDEX idx_movimientos_estado (estado),
+    INDEX idx_movimientos_tipo_estado_fecha (tipo, estado, fecha_movimiento),
+    INDEX idx_movimientos_estado_fecha (estado, fecha_movimiento)
 ) ENGINE=InnoDB;
 
 CREATE TABLE detalle_movimientos (
@@ -222,6 +244,10 @@ CREATE TABLE detalle_movimientos (
     producto_id BIGINT UNSIGNED NOT NULL,
     cantidad DECIMAL(15, 3) NOT NULL,
     precio_unitario_referencia DECIMAL(15, 2) NULL,
+    stock_origen_anterior DECIMAL(15, 3) NULL,
+    stock_origen_resultante DECIMAL(15, 3) NULL,
+    stock_destino_anterior DECIMAL(15, 3) NULL,
+    stock_destino_resultante DECIMAL(15, 3) NULL,
     created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     CONSTRAINT uq_detalle_movimiento_producto UNIQUE (movimiento_id, producto_id),
     CONSTRAINT fk_detalle_movimientos_movimiento
@@ -234,7 +260,20 @@ CREATE TABLE detalle_movimientos (
     CONSTRAINT chk_detalle_movimientos_precio CHECK (
         precio_unitario_referencia IS NULL OR precio_unitario_referencia >= 0
     ),
-    INDEX idx_detalle_producto_movimiento (producto_id, movimiento_id)
+    CONSTRAINT chk_detalle_stock_origen_anterior CHECK (
+        stock_origen_anterior IS NULL OR stock_origen_anterior >= 0
+    ),
+    CONSTRAINT chk_detalle_stock_origen_resultante CHECK (
+        stock_origen_resultante IS NULL OR stock_origen_resultante >= 0
+    ),
+    CONSTRAINT chk_detalle_stock_destino_anterior CHECK (
+        stock_destino_anterior IS NULL OR stock_destino_anterior >= 0
+    ),
+    CONSTRAINT chk_detalle_stock_destino_resultante CHECK (
+        stock_destino_resultante IS NULL OR stock_destino_resultante >= 0
+    ),
+    INDEX idx_detalle_producto_movimiento (producto_id, movimiento_id),
+    INDEX idx_detalle_movimiento_cantidad (movimiento_id, cantidad)
 ) ENGINE=InnoDB;
 
 CREATE TABLE evidencias (
@@ -247,7 +286,14 @@ CREATE TABLE evidencias (
     mime_type VARCHAR(120) NOT NULL,
     tamano_bytes BIGINT UNSIGNED NOT NULL,
     checksum_sha256 CHAR(64) NULL,
+    descripcion VARCHAR(500) NULL,
+    storage_driver VARCHAR(20) NOT NULL DEFAULT 'ftp',
+    estado ENUM('ACTIVA', 'ELIMINADA') NOT NULL DEFAULT 'ACTIVA',
+    eliminado_por BIGINT UNSIGNED NULL,
+    eliminado_at DATETIME NULL,
+    ruta_papelera VARCHAR(700) NULL,
     created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
     CONSTRAINT uq_evidencias_ruta_remota UNIQUE (ruta_remota),
     CONSTRAINT fk_evidencias_movimiento
         FOREIGN KEY (movimiento_id) REFERENCES movimientos (id)
@@ -255,23 +301,73 @@ CREATE TABLE evidencias (
     CONSTRAINT fk_evidencias_usuario
         FOREIGN KEY (usuario_id) REFERENCES usuarios (id)
         ON UPDATE CASCADE ON DELETE RESTRICT,
+
+    CONSTRAINT fk_evidencias_eliminado_por
+        FOREIGN KEY (eliminado_por) REFERENCES usuarios (id)
+        ON UPDATE CASCADE ON DELETE SET NULL,
+
     CONSTRAINT chk_evidencias_tamano CHECK (tamano_bytes > 0),
+
+    CONSTRAINT chk_evidencias_eliminacion CHECK (
+    (
+        estado = 'ACTIVA'
+        AND eliminado_at IS NULL
+        AND ruta_papelera IS NULL
+    )
+    OR (
+        estado = 'ELIMINADA'
+        AND eliminado_at IS NOT NULL
+        AND ruta_papelera IS NOT NULL
+    )
+),
+
     INDEX idx_evidencias_movimiento_fecha (movimiento_id, created_at),
-    INDEX idx_evidencias_usuario_fecha (usuario_id, created_at)
+    INDEX idx_evidencias_usuario_fecha (usuario_id, created_at),
+    INDEX idx_evidencias_estado_movimiento_fecha (estado, movimiento_id, created_at),
+    INDEX idx_evidencias_checksum (movimiento_id, checksum_sha256, estado),
+    INDEX idx_evidencias_eliminado_fecha (eliminado_por, eliminado_at),
+    INDEX idx_evidencias_estado_fecha (estado, created_at)
 ) ENGINE=InnoDB;
 
 CREATE TABLE recuperaciones_password (
     id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
     usuario_id BIGINT UNSIGNED NOT NULL,
+    tipo ENUM('RECUPERACION', 'CAMBIO_CONFIRMACION') NOT NULL DEFAULT 'RECUPERACION',
     token_hash CHAR(64) NOT NULL,
+    password_hash_pendiente VARCHAR(255) NULL,
+    solicitado_ip VARCHAR(45) NULL,
+    user_agent VARCHAR(500) NULL,
     expira_at DATETIME NOT NULL,
     usado_at DATETIME NULL,
+    revocado_at DATETIME NULL,
     created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
     CONSTRAINT uq_recuperaciones_token_hash UNIQUE (token_hash),
     CONSTRAINT fk_recuperaciones_usuario
         FOREIGN KEY (usuario_id) REFERENCES usuarios (id)
         ON UPDATE CASCADE ON DELETE CASCADE,
-    INDEX idx_recuperaciones_usuario_estado (usuario_id, expira_at, usado_at)
+    CONSTRAINT chk_recuperaciones_pendiente CHECK (
+        (tipo = 'RECUPERACION' AND password_hash_pendiente IS NULL)
+        OR (tipo = 'CAMBIO_CONFIRMACION' AND password_hash_pendiente IS NOT NULL)
+    ),
+    INDEX idx_recuperaciones_usuario_tipo_estado (usuario_id, tipo, expira_at, usado_at, revocado_at),
+    INDEX idx_recuperaciones_expira (expira_at)
+) ENGINE=InnoDB;
+
+CREATE TABLE solicitudes_password (
+    id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+    usuario_id BIGINT UNSIGNED NULL,
+    email_hash CHAR(64) NOT NULL,
+    ip VARCHAR(45) NOT NULL,
+    tipo ENUM('RECUPERACION', 'CAMBIO_CONFIRMACION') NOT NULL,
+    user_agent VARCHAR(500) NULL,
+    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT fk_solicitudes_password_usuario
+        FOREIGN KEY (usuario_id) REFERENCES usuarios (id)
+        ON UPDATE CASCADE ON DELETE SET NULL,
+    INDEX idx_solicitudes_password_email (email_hash, tipo, created_at),
+    INDEX idx_solicitudes_password_ip (ip, tipo, created_at),
+    INDEX idx_solicitudes_password_fecha (created_at)
 ) ENGINE=InnoDB;
 
 CREATE TABLE intentos_login (

@@ -3,6 +3,8 @@
 .env
 .env.*
 !.env.example
+!.env.testing.example
+!.env.production.example
 
 # Archivos generados en ejecución
 /storage/logs/*
@@ -13,10 +15,18 @@
 !/storage/temp/.gitkeep
 /storage/exports/*
 !/storage/exports/.gitkeep
+/storage/mail/*
+!/storage/mail/.gitkeep
+/storage/remote/*
+!/storage/remote/.gitkeep
+/storage/maintenance.flag
 
 # Cobertura y pruebas
 /.phpunit.cache/
 /coverage/
+/build/
+/tools/*.phar
+/.phpunit.result.cache
 
 # IDE y sistema operativo
 /.idea/
@@ -27,6 +37,7 @@ Thumbs.db
 desktop.ini
 
 # Respaldos y archivos temporales
+/backups/
 *.bak
 *.tmp
 *.swp

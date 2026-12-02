@@ -1,0 +1,13 @@
+<VirtualHost *:80>
+    ServerName sigimo.test
+    DocumentRoot "C:/xampp/htdocs/sigimo/public"
+
+    <Directory "C:/xampp/htdocs/sigimo/public">
+        Options -Indexes -MultiViews
+        AllowOverride All
+        Require all granted
+    </Directory>
+
+    ErrorLog "logs/sigimo-error.log"
+    CustomLog "logs/sigimo-access.log" combined
+</VirtualHost>

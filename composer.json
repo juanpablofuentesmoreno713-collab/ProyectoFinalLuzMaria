@@ -4,9 +4,26 @@
     "type": "project",
     "license": "proprietary",
     "require": {
-        "php": "^8.2",
+        "dompdf/dompdf": "^3.1.6",
+        "ext-dom": "*",
+        "ext-fileinfo": "*",
+        "ext-ftp": "*",
+        "ext-gd": "*",
+        "ext-iconv": "*",
+        "ext-libxml": "*",
+        "ext-mbstring": "*",
+        "ext-openssl": "*",
         "ext-pdo": "*",
-        "ext-pdo_mysql": "*"
+        "ext-pdo_mysql": "*",
+        "ext-simplexml": "*",
+        "ext-xml": "*",
+        "ext-xmlreader": "*",
+        "ext-xmlwriter": "*",
+        "ext-zip": "*",
+        "ext-zlib": "*",
+        "php": "^8.2",
+        "phpmailer/phpmailer": "^7.2.0",
+        "phpoffice/phpspreadsheet": "^5.12.0"
     },
     "autoload": {
         "psr-4": {
@@ -22,15 +39,62 @@
         "serve": "@php -S 127.0.0.1:8000 -t public public/router.php",
         "check": "@php bin/check.php",
         "check:auth": "@php bin/check-auth.php",
+        "check:catalogs": "@php bin/check-catalogs.php",
         "test:security": "@php bin/auth-security-test.php",
+        "test:catalogs": "@php bin/catalogs-test.php",
         "test:smoke": "@php bin/smoke-test.php",
         "test": [
-            "@test:security",
-            "@test:smoke"
+            "@test:legacy",
+            "@test:phpunit"
         ],
         "app:key": "@php bin/generate-key.php",
         "db:admin": "@php bin/create-admin.php",
-        "security:cleanup": "@php bin/cleanup-login-attempts.php"
+        "security:cleanup": "@php bin/cleanup-login-attempts.php",
+        "check:inventory": "@php bin/check-inventory.php",
+        "test:inventory": "@php bin/inventory-test.php",
+        "check:mail": "@php bin/check-mail.php",
+        "test:mail-cookies": "@php bin/mail-cookies-test.php",
+        "mail:test": "@php bin/send-test-email.php",
+        "security:cleanup-password": "@php bin/cleanup-password-tokens.php",
+        "check:files": "@php bin/check-files.php",
+        "test:files": "@php bin/files-test.php",
+        "storage:test": "@php bin/storage-test.php",
+        "check:reports": "@php bin/check-reports.php",
+        "test:reports": "@php bin/reports-test.php",
+        "lint:php": "@php bin/lint-php.php",
+        "lint:js": "@php bin/lint-js.php --required",
+        "security:scan": "@php bin/security-audit.php",
+        "security:dependencies": "@composer audit --locked --no-interaction",
+        "test:legacy": [
+            "@test:security",
+            "@test:catalogs",
+            "@test:inventory",
+            "@test:mail-cookies",
+            "@test:files",
+            "@test:reports",
+            "@test:deployment",
+            "@test:smoke"
+        ],
+        "test:phpunit": "@php bin/run-phpunit.php",
+        "test:unit": "@php bin/run-phpunit.php --testsuite unit",
+        "test:functional": "@php bin/run-phpunit.php --testsuite functional",
+        "test:integration": "@php bin/run-phpunit.php --testsuite integration",
+        "ci:quality": [
+            "@lint:php",
+            "@lint:js",
+            "@security:scan",
+            "@security:dependencies",
+            "@test:legacy",
+            "@test:unit",
+            "@test:functional"
+        ],
+        "ci:integration": [
+            "@test:integration"
+        ],
+        "check:production": "@php bin/check-production.php",
+        "check:post-deploy": "@php bin/post-deploy-check.php",
+        "maintenance": "@php bin/maintenance.php status",
+        "test:deployment": "@php bin/deployment-test.php"
     },
     "config": {
         "optimize-autoloader": true,
@@ -38,5 +102,22 @@
         "platform-check": true
     },
     "minimum-stability": "stable",
-    "prefer-stable": true
+    "prefer-stable": true,
+    "scripts-descriptions": {
+        "lint:php": "Comprueba la sintaxis de todos los archivos PHP del proyecto.",
+        "lint:js": "Comprueba la sintaxis JavaScript mediante Node.js.",
+        "security:scan": "Ejecuta verificaciones locales de secretos, archivos sensibles y configuraciones defensivas.",
+        "security:dependencies": "Consulta avisos de seguridad para las versiones bloqueadas en composer.lock.",
+        "test:legacy": "Ejecuta las comprobaciones acumuladas de las etapas 03 a 08.",
+        "test:phpunit": "Ejecuta todas las suites PHPUnit configuradas.",
+        "test:unit": "Ejecuta únicamente pruebas unitarias.",
+        "test:functional": "Ejecuta pruebas funcionales HTTP sin base de datos.",
+        "test:integration": "Ejecuta integración contra la base de datos de pruebas.",
+        "ci:quality": "Replica localmente el trabajo de calidad del flujo de CI.",
+        "ci:integration": "Ejecuta la suite de integración después de preparar MySQL.",
+        "check:production": "Valida que la configuración y los permisos sean aptos para producción.",
+        "check:post-deploy": "Comprueba HTTPS, encabezados, health y protección de archivos después de publicar.",
+        "maintenance": "Consulta el modo mantenimiento; usa bin/maintenance.php para activarlo o desactivarlo.",
+        "test:deployment": "Verifica los artefactos, plantillas y controles de despliegue de la Etapa 10."
+    }
 }

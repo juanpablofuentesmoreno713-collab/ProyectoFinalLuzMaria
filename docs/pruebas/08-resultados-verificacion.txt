@@ -1,0 +1,81 @@
+SIGIMO 0.8.0 - RESULTADOS DE VERIFICACION DE LA ETAPA 08
+Fecha de construccion: 2026-11-27
+
+1. ENTORNO DE CONSTRUCCION
+- PHP: 8.4.24
+- Node.js: 22.16
+- Composer ejecutable: no disponible
+- Servidor MySQL/MariaDB: no disponible
+- pdo_mysql: no disponible
+- dom/gd/mbstring/simplexml/xml/xmlreader/xmlwriter/zip: no disponibles
+- Navegador grafico: no disponible
+
+2. SINTAXIS
+- PHP: 196 archivos revisados, 0 errores.
+- JavaScript: 13 archivos revisados con node --check, 0 errores.
+
+3. SUITES AUTOMATIZADAS
+- Seguridad: 28 pruebas, 0 fallos
+- Catalogos: 32 pruebas, 0 fallos
+- Inventario: 37 pruebas, 0 fallos
+- Correo y cookies: 39 pruebas, 0 fallos
+- Archivos y evidencias: 40 pruebas, 0 fallos
+- Dashboard e informes: 56 pruebas, 0 fallos
+- Pruebas rapidas: 86 pruebas, 0 fallos
+- TOTAL: 318 comprobaciones, 0 fallos
+
+4. EXPORTACIONES
+- CSV: generado y comprobado realmente.
+- XLSX: implementado; prueba real pendiente porque PhpSpreadsheet y extensiones no estan instalados.
+- PDF: implementado; prueba real pendiente porque Dompdf y extensiones no estan instalados.
+- Ausencia de dependencias: produce error controlado, no error fatal.
+
+5. COMPOSER
+- composer.json: JSON valido.
+- composer.lock: JSON valido.
+- content-hash interno: coincide con composer.json.
+- Paquetes directos declarados: PHPMailer, PhpSpreadsheet y Dompdf.
+- composer validate --strict: pendiente en XAMPP porque Composer no esta disponible aqui.
+- composer install: pendiente en XAMPP.
+
+6. HTTP
+- GET /login: 200, text/html; charset=UTF-8
+- GET /dashboard sin sesion: 302 a /login
+- GET /reportes sin sesion: 302 a /login
+- GET /api/dashboard sin sesion: 401, application/json; charset=UTF-8
+- GET /api/reportes/opciones sin sesion: 401, application/json; charset=UTF-8
+- GET /assets/js/dashboard.js: 200, application/javascript
+- GET /assets/js/reports.js: 200, application/javascript
+- Content-Security-Policy: presente
+- X-Powered-By: ausente
+
+7. VERIFICACION ESTATICA DESTACADA
+- 12 informes definidos.
+- Rutas de exportacion registradas antes de la ruta dinamica general.
+- RBAC para dashboard, consulta, exportacion y bitacora.
+- Consultas preparadas.
+- Neutralizacion de formulas CSV/XLSX.
+- Recursos remotos y PHP deshabilitados en Dompdf.
+- Ultimos movimientos sin multiplicacion por uniones detalle/evidencia.
+- Migracion 008 idempotente.
+- Indices analiticos presentes en schema.sql.
+
+8. VERIFICADORES
+- check-mail.php: 0 errores, 0 advertencias.
+- check-reports.php: 9 errores, 0 advertencias.
+- Los 9 errores de check-reports.php corresponden exclusivamente a extensiones ausentes en el entorno: pdo_mysql, dom, gd, mbstring, simplexml, xml, xmlreader, xmlwriter y zip.
+- Dependencias declaradas, versiones bloqueadas, content-hash, Chart.js, límites, directorio y archivos de la Etapa 08: correctos.
+
+9. PENDIENTE EN XAMPP
+- Ejecutar migracion 008 en MySQL.
+- Comparar metricas contra SQL manual.
+- Probar filtros y paginacion con datos reales.
+- Instalar dependencias mediante Composer.
+- Generar y abrir XLSX real.
+- Generar y abrir PDF real.
+- Verificar auditoria persistente de exportacion.
+- Probar RBAC con usuarios persistentes.
+- Validar graficas en navegador.
+- Medir consumo con exportaciones grandes.
+
+No se declara aprobada ninguna prueba pendiente.

@@ -1,0 +1,10 @@
+/var/www/sigimo/shared/storage/logs/*.log {
+    daily
+    rotate 14
+    missingok
+    notifempty
+    compress
+    delaycompress
+    copytruncate
+    create 0640 www-data www-data
+}

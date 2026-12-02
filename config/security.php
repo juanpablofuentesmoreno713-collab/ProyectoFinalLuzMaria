@@ -26,6 +26,9 @@ return [
     'login_attempt_retention_days' => Env::int('LOGIN_ATTEMPT_RETENTION_DAYS', 30),
     'password_min_length' => Env::int('PASSWORD_MIN_LENGTH', 12),
     'password_max_length' => Env::int('PASSWORD_MAX_LENGTH', 128),
+    'password_request_window_minutes' => Env::int('PASSWORD_REQUEST_WINDOW_MINUTES', 15),
+    'password_request_max_email' => Env::int('PASSWORD_REQUEST_MAX_EMAIL', 3),
+    'password_request_max_ip' => Env::int('PASSWORD_REQUEST_MAX_IP', 10),
     'administrator_role' => 'Administrador',
     'protected_permissions' => [
         'dashboard.ver',

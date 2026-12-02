@@ -1,0 +1,96 @@
+name: Paquete de publicación
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  package:
+    name: Construir paquete reproducible
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+
+    steps:
+      - name: Obtener código
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Configurar PHP
+        uses: shivammathur/setup-php@2.40.0
+        with:
+          php-version: '8.2'
+          extensions: dom, fileinfo, ftp, gd, iconv, libxml, mbstring, openssl, pdo, pdo_mysql, simplexml, xml, xmlreader, xmlwriter, zip, zlib
+          coverage: none
+          tools: composer:v2, phpunit:11.5
+
+      - name: Configurar Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+          package-manager-cache: false
+
+      - name: Validar y probar el código
+        run: |
+          composer validate --strict --no-check-publish
+          composer install --prefer-dist --no-progress --optimize-autoloader
+          composer lint:php
+          composer lint:js
+          composer security:scan
+          composer audit --locked --no-interaction
+          composer test:legacy
+          php bin/run-phpunit.php --testsuite unit
+          php bin/run-phpunit.php --testsuite functional
+
+      - name: Instalar dependencias de producción
+        run: composer install --no-dev --prefer-dist --no-interaction --no-progress --optimize-autoloader
+
+      - name: Construir archivo de publicación
+        shell: bash
+        run: |
+          set -euo pipefail
+          version="$(tr -d '\r\n' < VERSION)"
+          mkdir -p "dist/package/sigimo"
+          rsync -a ./ "dist/package/sigimo/" \
+            --exclude '.git/' \
+            --exclude '.github/' \
+            --exclude '.env' \
+            --exclude '.env.testing' \
+            --exclude '.env.testing.example' \
+            --exclude 'tests/' \
+            --exclude 'phpunit.xml' \
+            --exclude 'build/' \
+            --exclude 'coverage/' \
+            --exclude 'dist/' \
+            --exclude 'storage/logs/*' \
+            --exclude 'storage/cache/*' \
+            --exclude 'storage/temp/*' \
+            --exclude 'storage/exports/*' \
+            --exclude 'storage/mail/*' \
+            --exclude 'storage/remote/*'
+          for directory in logs cache temp exports mail remote; do
+            mkdir -p "dist/package/sigimo/storage/$directory"
+            touch "dist/package/sigimo/storage/$directory/.gitkeep"
+          done
+          source_date_epoch="$(git log -1 --format=%ct)"
+          tar --sort=name \
+            --mtime="@${source_date_epoch}" \
+            --owner=0 --group=0 --numeric-owner \
+            -C dist/package -cf - sigimo \
+            | gzip -n -9 > "dist/sigimo-${version}.tar.gz"
+          sha256sum "dist/sigimo-${version}.tar.gz" > "dist/sigimo-${version}.sha256"
+
+      - name: Publicar artefacto
+        uses: actions/upload-artifact@v7
+        with:
+          name: sigimo-production-package
+          path: |
+            dist/sigimo-*.tar.gz
+            dist/sigimo-*.sha256
+          if-no-files-found: error
+          retention-days: 30

@@ -1,318 +1,312 @@
-# SIGIMO
+# SIGIMO 1.0.0
 
 **Sistema Integral de Gestión de Inventario y Movimientos Operativos**
 
-Este repositorio contiene el avance funcional acumulado de las etapas:
+Proyecto académico de Desarrollo de Plataformas Web construido por diez etapas, desde análisis y diseño hasta preparación de publicación.
 
-1. **Análisis y diseño**.
-2. **Configuración y arquitectura base**.
-3. **Autenticación y seguridad**.
+## Funcionalidad
 
-La aplicación utiliza PHP 8.2+ nativo orientado a objetos, MVC/N-Capas, Composer con PSR-4, Apache, MySQL/MariaDB, PDO, DAO, servicios, Helpers, Middleware y un Router personalizado.
+- Autenticación, sesiones seguras, recuperación de contraseña y RBAC.
+- Usuarios, roles y permisos granulares.
+- CRUD AJAX de categorías, productos y almacenes.
+- Existencias por producto y almacén.
+- Entradas, salidas, transferencias y Kardex.
+- Transacciones, bloqueos, idempotencia y compensaciones.
+- Evidencias locales o FTP/FTPS organizadas por folio.
+- Dashboard, doce informes y exportaciones CSV/XLSX/PDF.
+- Cookies firmadas de preferencias.
+- Bitácora.
+- PHPUnit, MySQL en CI, Composer Audit y Dependency Review.
+- Modo mantenimiento, HTTPS, backup, restauración, deploy y rollback.
 
-## Estado actual
+El CRUD de productos no modifica cantidades. Toda existencia cambia mediante un movimiento confirmado o su compensación.
 
-La etapa 03 incorpora sobre la arquitectura base:
+## Tecnologías
 
-- Inicio y cierre de sesión mediante correo y contraseña.
-- Contraseñas protegidas con `password_hash()` y `password_verify()`.
-- Política configurable de contraseñas robustas.
-- Regeneración del identificador al autenticar, cambiar contraseña y cerrar sesión.
-- Expiración por inactividad y límite absoluto de sesión.
-- Cookies de sesión `HttpOnly`, `SameSite` y `Secure` configurable.
-- Protección de rutas privadas con `AuthMiddleware`.
-- Autorización RBAC con permisos granulares y `PermissionMiddleware`.
-- Validación de permisos tanto en servidor como en las vistas.
-- Tokens CSRF para formularios y solicitudes JSON que modifican información.
-- Limitación de intentos de inicio de sesión por correo e IP.
-- CRUD con búsqueda, filtros, paginación y bajas lógicas para usuarios, roles y permisos.
-- Protección para impedir desactivar al último administrador activo.
-- Perfil del usuario y cambio de contraseña.
-- Bitácora de accesos, rechazos, cambios administrativos y eventos relevantes.
-- Encabezados HTTP defensivos, CSP y control `no-store` en páginas sensibles.
-- Endpoints JSON de autenticación.
-- Comandos CLI de verificación y pruebas sin dependencia de PHPUnit.
+```text
+PHP 8.2+ nativo y POO
+MVC + N-Capas
+Composer y PSR-4
+Apache 2.4
+MySQL/MariaDB e InnoDB
+PDO y DAO
+Bootstrap 5
+JavaScript y Fetch API
+PHPMailer
+FTP/FTPS
+Chart.js
+PhpSpreadsheet
+Dompdf
+PHPUnit 11.5
+GitHub Actions
+```
 
-La recuperación de contraseña por correo se implementará en la etapa 06, porque requiere PHPMailer y SMTP.
+## Etapas
+
+1. Análisis y diseño.
+2. Configuración y arquitectura base.
+3. Autenticación y seguridad.
+4. Catálogos y AJAX.
+5. Inventario y movimientos.
+6. Correo electrónico y cookies.
+7. Gestión de archivos FTP/FTPS.
+8. Dashboard e informes.
+9. Pruebas e integración continua.
+10. Despliegue y documentación.
+
+Consulta el índice en:
+
+```text
+docs/indice-documentacion.md
+```
 
 ## Requisitos
 
-- Windows 10/11.
-- XAMPP con PHP 8.2 o superior, Apache y MySQL/MariaDB.
+- PHP 8.2 o superior.
+- Apache 2.4.
+- MySQL o MariaDB compatible.
 - Composer 2.
-- Extensiones PHP `pdo`, `pdo_mysql`, `session`, `json`, `openssl` y `filter`.
 - Git.
+- Node.js para lint JavaScript.
+- Extensiones PHP: `dom`, `fileinfo`, `ftp`, `gd`, `iconv`, `libxml`, `mbstring`, `openssl`, `pdo`, `pdo_mysql`, `session`, `simplexml`, `xml`, `xmlreader`, `xmlwriter`, `zip` y `zlib`.
+- SMTP para correo real.
+- FTP/FTPS o almacenamiento local privado para evidencias.
 
-## Instalación nueva
-
-### 1. Copiar o clonar el proyecto
+## Instalación local resumida
 
 ```powershell
 cd C:\xampp\htdocs
 git clone URL_DEL_REPOSITORIO sigimo
 cd sigimo
-```
-
-También puedes extraer el ZIP dentro de `C:\xampp\htdocs\sigimo`.
-
-### 2. Instalar dependencias y generar PSR-4
-
-```powershell
 composer install
-```
-
-En esta etapa todavía no hay paquetes externos de ejecución. Composer valida PHP y extensiones, y genera `vendor/autoload.php` para el namespace `App\`.
-
-### 3. Crear la configuración local
-
-```powershell
 Copy-Item .env.example .env
 composer app:key
 ```
 
-Copia la línea `APP_KEY=...` generada dentro de `.env` y ajusta los datos de MySQL.
+Copia la clave generada a `.env`.
 
-Para XAMPP local mediante HTTP:
-
-```dotenv
-APP_ENV=local
-APP_DEBUG=true
-APP_URL=http://sigimo.test
-SESSION_SECURE_COOKIE=false
-HSTS_ENABLED=false
-```
-
-Para producción con HTTPS:
-
-```dotenv
-APP_ENV=production
-APP_DEBUG=false
-APP_URL=https://inventario.example.com
-SESSION_SECURE_COOKIE=true
-HSTS_ENABLED=true
-```
-
-### 4. Crear la base de datos
-
-Desde CMD, en la raíz del proyecto:
+Crea la base:
 
 ```bat
 C:\xampp\mysql\bin\mysql.exe -u root -p < database\schema.sql
 C:\xampp\mysql\bin\mysql.exe -u root -p sigimo < database\seeds.sql
 ```
 
-`schema.sql` recrea la base, por lo que se utiliza en instalaciones nuevas. `seeds.sql` registra roles, permisos y datos iniciales, pero no incluye contraseñas.
-
-### 5. Crear el administrador
+Crea el administrador:
 
 ```powershell
-composer db:admin
+php bin/create-admin.php
 ```
 
-El asistente solicita nombre, correo y contraseña; aplica la política central, genera el hash y asocia el rol `Administrador` dentro de una transacción.
-
-### 6. Configurar el Virtual Host
-
-Agrega al final de `C:\xampp\apache\conf\extra\httpd-vhosts.conf`:
-
-```apache
-<VirtualHost *:80>
-    ServerName sigimo.test
-    DocumentRoot "C:/xampp/htdocs/sigimo/public"
-
-    <Directory "C:/xampp/htdocs/sigimo/public">
-        Options FollowSymLinks
-        AllowOverride All
-        Require all granted
-    </Directory>
-
-    ErrorLog "logs/sigimo-error.log"
-    CustomLog "logs/sigimo-access.log" combined
-</VirtualHost>
-```
-
-Comprueba que `httpd.conf` incluya, sin `#` inicial:
-
-```apache
-LoadModule rewrite_module modules/mod_rewrite.so
-Include conf/extra/httpd-vhosts.conf
-```
-
-Ejecuta el Bloc de notas como administrador y agrega en `C:\Windows\System32\drivers\etc\hosts`:
+Configura el Virtual Host con:
 
 ```text
-127.0.0.1 sigimo.test
+ops/apache/sigimo-xampp-vhost.conf.example
 ```
 
-Reinicia Apache y abre:
+Verifica:
+
+```powershell
+php bin/check.php --db
+composer test:legacy
+```
+
+Manual completo:
 
 ```text
-http://sigimo.test/login
+docs/manual-instalacion/manual-instalacion.md
 ```
 
-## Actualización desde la etapa 02
+## Producción
 
-Conserva tu `.env` y tu base de datos. Después de reemplazar el código por la etapa 03, ejecuta:
+Usa:
 
-```powershell
-composer install
-composer dump-autoload -o
+```text
+.env.production.example
+ops/apache/sigimo-http.conf.example
+ops/apache/sigimo-https.conf.example
+ops/apache/sigimo-security.conf.example
+ops/php/sigimo-production.ini.example
 ```
 
-Aplica únicamente la migración y vuelve a ejecutar las semillas idempotentes:
+Valores mínimos:
 
-```bat
-C:\xampp\mysql\bin\mysql.exe -u root -p sigimo < database\migrations\003_auth_security.sql
-C:\xampp\mysql\bin\mysql.exe -u root -p sigimo < database\seeds.sql
+```dotenv
+APP_ENV=production
+APP_DEBUG=false
+APP_URL=https://inventario.example.com
+HEALTH_EXPOSE_DETAILS=false
+SESSION_SECURE_COOKIE=true
+HSTS_ENABLED=true
+MAIL_TRANSPORT=smtp
+FTP_TLS=true
+FTP_ALLOW_PLAIN=false
 ```
 
-Si todavía no existe un administrador:
+Apache debe publicar exclusivamente:
 
-```powershell
-composer db:admin
+```text
+/var/www/sigimo/current/public
 ```
 
-No vuelvas a importar `schema.sql` sobre una base con datos, porque recrea las tablas.
+Instala dependencias de producción:
 
-## Verificación
+```bash
+composer install --no-dev --prefer-dist --no-interaction --optimize-autoloader
+```
 
-```powershell
-composer check
-composer check:auth
+Comprueba:
+
+```bash
+php bin/check-production.php --env=/var/www/sigimo/shared/.env --db --storage
+php bin/post-deploy-check.php --url=https://inventario.example.com
+```
+
+Guía completa:
+
+```text
+docs/despliegue/10-guia-produccion.md
+```
+
+## Modo mantenimiento
+
+```bash
+php bin/maintenance.php on --message="Actualización programada"
+php bin/maintenance.php status
+php bin/maintenance.php off
+```
+
+Durante el mantenimiento las páginas y APIs devuelven `503` de forma controlada.
+
+## Despliegue por releases
+
+Estructura:
+
+```text
+/var/www/sigimo/
+├── current -> releases/RELEASE_ACTIVA
+├── releases/
+└── shared/
+    ├── .env
+    └── storage/
+```
+
+Ejemplo:
+
+```bash
+REPOSITORY=git@github.com:organizacion/sigimo.git \
+REVISION=v1.0.0 \
+DEPLOY_ROOT=/var/www/sigimo \
+ops/deploy/deploy.sh
+```
+
+Rollback:
+
+```bash
+DEPLOY_ROOT=/var/www/sigimo ops/deploy/rollback.sh ID_RELEASE
+```
+
+El script de despliegue no ejecuta migraciones automáticamente. Valida base y almacenamiento, realiza el cambio atómico y recupera la release anterior si el post-deploy falla.
+
+## Respaldos
+
+Configura:
+
+```text
+ops/backup/backup.env.example
+ops/backup/mysql-client.cnf.example
+```
+
+Ejecuta:
+
+```bash
+ops/backup/backup.sh /etc/sigimo/backup.env
+```
+
+Restaura solo con autorización. Ante un fallo, el mantenimiento permanece activo:
+
+```bash
+ops/backup/restore.sh DIRECTORIO /etc/sigimo/backup.env --confirm=RESTORE_SIGIMO
+```
+
+Consulta:
+
+```text
+docs/despliegue/10-respaldos-restauracion.md
+```
+
+## Comandos
+
+```bash
+composer lint:php
+composer lint:js
+composer security:scan
+composer security:dependencies
+composer test:legacy
+composer test:unit
+composer test:functional
+composer test:integration
+composer test:deployment
+composer test
+
 php bin/check.php --db
 php bin/check-auth.php --db
-composer test
+php bin/check-catalogs.php --db
+php bin/check-inventory.php --db
+php bin/check-mail.php --db
+php bin/check-files.php --db
+php bin/check-reports.php --db
+php bin/check-production.php --db --storage
+php bin/post-deploy-check.php
 ```
 
-Resultados esperados sin contar la conexión real a MySQL:
-
-- Pruebas de seguridad: **28/28**.
-- Pruebas rápidas HTTP/Router: **48/48**.
-- Total de comprobaciones ejecutables por `composer test`: **76**.
-
-La prueba `--db` debe ejecutarse en XAMPP, con `pdo_mysql`, MySQL y el esquema importado.
-
-## Comandos disponibles
-
-| Comando | Propósito |
-|---|---|
-| `composer install` | Valida la plataforma y genera el autoload PSR-4. |
-| `composer serve` | Inicia el servidor integrado de PHP para desarrollo. |
-| `composer check` | Comprueba requisitos generales de la arquitectura. |
-| `composer check:auth` | Comprueba archivos, esquema, semillas y protecciones de la etapa 03. |
-| `php bin/check.php --db` | Comprueba además la conexión real a MySQL/MariaDB. |
-| `php bin/check-auth.php --db` | Comprueba tablas, permisos críticos y administradores activos. |
-| `composer test:security` | Ejecuta 28 pruebas aisladas de sesión, CSRF, contraseña y redirecciones. |
-| `composer test:smoke` | Ejecuta 48 pruebas de rutas, respuestas, API, no-cache y encabezados. |
-| `composer test` | Ejecuta las dos suites anteriores. |
-| `composer app:key` | Genera una clave aleatoria para `APP_KEY`. |
-| `composer db:admin` | Crea un administrador con contraseña protegida. |
-| `composer security:cleanup` | Elimina intentos de acceso más antiguos que la retención configurada. |
-| `composer dump-autoload -o` | Regenera el autoload optimizado. |
-
-## Rutas principales
-
-### Web
-
-| Método | Ruta | Protección | Propósito |
-|---|---|---|---|
-| GET | `/login` | Invitado | Formulario de acceso. |
-| POST | `/login` | Invitado + CSRF | Validar credenciales. |
-| GET | `/dashboard` | Autenticación + `dashboard.ver` | Inicio privado. |
-| POST | `/logout` | Autenticación + CSRF | Cerrar sesión. |
-| GET | `/perfil` | Autenticación | Consultar perfil. |
-| PUT | `/perfil` | Autenticación + CSRF | Actualizar nombre. |
-| PUT | `/perfil/password` | Autenticación + CSRF | Cambiar contraseña. |
-| GET | `/admin/usuarios` | `usuarios.administrar` | Administrar usuarios. |
-| GET | `/admin/roles` | `roles.administrar` | Administrar roles. |
-| GET | `/admin/permisos` | `permisos.administrar` | Administrar permisos. |
-| GET | `/admin/bitacora` | `bitacora.ver` | Consultar auditoría. |
-
-Los formularios HTML envían `POST` con `_method=PUT` o `_method=DELETE` cuando corresponde.
-
-### API
-
-| Método | Ruta | Protección | Resultado |
-|---|---|---|---|
-| GET | `/api/health` | Pública | Estado de aplicación y base. |
-| GET | `/api/csrf` | Pública | Token CSRF de la sesión. |
-| POST | `/api/auth/login` | Invitado + CSRF | Inicio de sesión JSON. |
-| GET | `/api/auth/me` | Autenticación | Perfil autenticado. |
-| POST | `/api/auth/logout` | Autenticación + CSRF | Cierre de sesión JSON. |
-
-## Flujo de seguridad
+## CI y release
 
 ```text
-Navegador
-  -> RequestIdMiddleware
-  -> SessionMiddleware
-  -> NoCacheMiddleware (rutas sensibles)
-  -> GuestMiddleware o AuthMiddleware
-  -> PermissionMiddleware (cuando se requiere RBAC)
-  -> CsrfMiddleware (métodos que modifican datos)
-  -> Controller
-  -> Service
-  -> DAO con SQL preparado
-  -> MySQL/MariaDB
-  -> Bitácora
-  -> Response con encabezados defensivos
+.github/workflows/ci.yml
+.github/workflows/dependency-review.yml
+.github/workflows/release-package.yml
+.github/dependabot.yml
 ```
 
-## Estructura principal
+Una etiqueta `v*` activa la construcción de un paquete de producción y su SHA-256. El workflow no publica automáticamente en un servidor.
+
+## Seguridad
+
+Controles principales:
+
+- PDO con preparaciones nativas.
+- validación y escape.
+- CSRF.
+- RBAC en servidor.
+- sesiones estrictas y regeneración.
+- cookies Secure, HttpOnly y SameSite.
+- HSTS y CSP.
+- límite de intentos.
+- tokens de un solo uso.
+- evidencias privadas con MIME y SHA-256.
+- neutralización de fórmulas.
+- secretos en `.env`.
+- health check con detalles ocultos.
+- auditoría y bitácora.
+
+Consulta:
 
 ```text
-sigimo/
-├── app/
-│   ├── Controllers/
-│   │   ├── Api/
-│   │   └── Web/Admin/
-│   ├── Core/
-│   │   └── Session/
-│   ├── DAO/
-│   ├── DTO/
-│   ├── Exceptions/
-│   ├── Helpers/
-│   ├── Middleware/
-│   ├── Security/
-│   ├── Services/
-│   └── Validation/
-├── bin/
-├── bootstrap/app.php
-├── config/
-├── database/
-│   └── migrations/
-├── docs/
-├── public/
-├── resources/views/
-├── routes/
-├── storage/
-├── tests/
-├── .env.example
-├── composer.json
-└── composer.lock
+docs/seguridad/10-endurecimiento-produccion.md
 ```
 
-## Seguridad de configuración
+## Documentación final
 
-- Nunca confirmes `.env`, credenciales ni archivos de sesión en Git.
-- El `DocumentRoot` debe apuntar exclusivamente a `public/`.
-- En producción utiliza HTTPS, `APP_DEBUG=false`, `SESSION_SECURE_COOKIE=true` y `HSTS_ENABLED=true`.
-- Mantén `SESSION_SAME_SITE=Lax` salvo que exista una razón documentada para cambiarlo.
-- No desactives los permisos críticos del administrador.
-- Ejecuta periódicamente `composer security:cleanup` mediante el programador de tareas o cron.
-- No consideres el ocultamiento de botones como autorización; el servidor siempre vuelve a comprobar el permiso.
+```text
+docs/manual-tecnico/manual-tecnico.md
+docs/manual-instalacion/manual-instalacion.md
+docs/manual-usuario/manual-usuario.md
+docs/operacion/runbook-operativo.md
+docs/despliegue/10-checklist-publicacion.md
+docs/conclusiones/conclusiones-generales.md
+```
 
-## Documentación
+## Estado de publicación
 
-- `docs/01-analisis-diseno.md`
-- `docs/02-configuracion-arquitectura-base.md`
-- `docs/03-autenticacion-seguridad.md`
-- `docs/seguridad/03-autenticacion-rbac.md`
-- `docs/api/autenticacion.md`
-- `docs/api/contrato-json.md`
-- `docs/pruebas/03-resultados-verificacion.txt`
-- `docs/pruebas/03-matriz-pruebas.md`
-
-## Próxima etapa
-
-La etapa 04 implementará los CRUD de productos, categorías y almacenes mediante Fetch API/AJAX, reutilizando las sesiones, permisos, CSRF, respuestas JSON y bitácora incorporados aquí.
+El repositorio queda preparado para desplegarse. No se afirma que exista una publicación real hasta configurar un servidor autorizado, dominio, HTTPS, MySQL, SMTP y FTP/FTPS, y completar el checklist posterior al despliegue.
