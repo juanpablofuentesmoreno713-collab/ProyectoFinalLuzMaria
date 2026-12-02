@@ -8,16 +8,17 @@ $add = static function (bool $ok, string $name, string $detail = '') use (&$chec
     $checks[] = ['ok' => $ok, 'name' => $name, 'detail' => $detail];
 };
 
-foreach (['.env.example', '.env.testing.example', 'composer.json', 'composer.lock', 'phpunit.xml', '.github/workflows/ci.yml'] as $relative) {
+foreach (['.env.example', '.env.testing.example', '.env.production.example', 'VERSION', 'composer.json', 'composer.lock', 'phpunit.xml', '.github/workflows/ci.yml', '.github/workflows/release-package.yml', 'ops/apache/sigimo-https.conf.example', 'ops/php/sigimo-production.ini.example'] as $relative) {
     $add(is_file($basePath . '/' . $relative), "Archivo requerido: {$relative}");
 }
 
 $gitignore = is_file($basePath . '/.gitignore') ? (string) file_get_contents($basePath . '/.gitignore') : '';
+
 foreach (['/vendor/', '.env', '.env.*', '/storage/logs/*', '/build/'] as $rule) {
     $add(str_contains($gitignore, $rule), "Regla .gitignore: {$rule}");
 }
 
-foreach (['.env', '.env.testing'] as $sensitive) {
+foreach (['.env', '.env.testing', '.env.production'] as $sensitive) {
     $output = [];
     $exitCode = 0;
 
@@ -46,7 +47,6 @@ foreach (['.env', '.env.testing'] as $sensitive) {
         $detail
     );
 }
-
 $publicForbidden = [];
 $public = new RecursiveIteratorIterator(new RecursiveDirectoryIterator($basePath . '/public', FilesystemIterator::SKIP_DOTS));
 foreach ($public as $item) {
@@ -134,6 +134,13 @@ if (is_array($composer) && is_array($lock)) {
     $locked = (string) ($lock['content-hash'] ?? '');
     $add($locked !== '' && hash_equals($calculated, $locked), 'composer.lock corresponde a composer.json', $locked);
 }
+
+$productionEnvExample = (string) @file_get_contents($basePath . '/.env.production.example');
+$add($productionEnvExample !== '' && str_contains($productionEnvExample, 'APP_ENV=production'), '.env.production.example fija APP_ENV=production');
+$add($productionEnvExample !== '' && str_contains($productionEnvExample, 'APP_DEBUG=false'), '.env.production.example desactiva APP_DEBUG');
+$add($productionEnvExample !== '' && str_contains($productionEnvExample, 'SESSION_SECURE_COOKIE=true'), '.env.production.example exige cookies Secure');
+$add($productionEnvExample !== '' && str_contains($productionEnvExample, 'HSTS_ENABLED=true'), '.env.production.example habilita HSTS');
+$add($productionEnvExample !== '' && str_contains($productionEnvExample, 'HEALTH_EXPOSE_DETAILS=false'), '.env.production.example oculta detalles de salud');
 
 $envExample = (string) @file_get_contents($basePath . '/.env.example');
 $add(preg_match('/^APP_KEY=\s*$/m', $envExample) === 1, '.env.example no contiene APP_KEY real');

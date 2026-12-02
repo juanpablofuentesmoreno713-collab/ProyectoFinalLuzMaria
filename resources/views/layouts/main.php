@@ -14,7 +14,9 @@
 <nav class="navbar navbar-expand-lg bg-dark navbar-dark shadow-sm sticky-top">
     <div class="container-fluid px-lg-4">
         <a class="navbar-brand fw-semibold" href="<?= $e($url($can('dashboard.ver') ? '/dashboard' : '/')) ?>">SIGIMO</a>
-        <span class="navbar-text d-none d-md-inline small">Etapa 08 · Dashboard e informes</span>
+        <span class="navbar-text d-none d-md-inline small">
+    Etapa 10 · Despliegue y documentación
+</span>
         <?php if ($isAuthenticated): ?>
             <div class="dropdown ms-auto">
                 <button class="btn btn-dark dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">
@@ -111,9 +113,12 @@
                         <?php endif; ?>
                     <?php endif; ?>
 
-                    <div class="small text-uppercase text-secondary fw-semibold mt-4 mb-2">Próxima etapa</div>
-                    <span class="sidebar-link disabled">Pruebas e integración continua</span>
-                </nav>
+                    <div class="small text-uppercase text-secondary fw-semibold mt-4 mb-2">
+    Sistema
+</div>
+<span class="sidebar-link disabled">
+    SIGIMO <?= $e($appVersion) ?> · Versión final
+</span>
             </aside>
         <?php endif; ?>
 

@@ -4,7 +4,7 @@
 
 ```text
 tests/Unit/         lógica aislada sin MySQL
-tests/Functional/   ciclo HTTP, Router y Middleware sin persistencia
+tests/Functional/   ciclo HTTP, Router, Middleware y controles de despliegue sin persistencia
 tests/Integration/  esquema real, DAO, servicios, MySQL y almacenamiento local
 tests/Support/      entorno, fixtures y utilidades compartidas
 ```
@@ -57,3 +57,16 @@ Requiere Linux o un entorno con `pcntl`. GitHub Actions la ejecuta en Ubuntu.
 ## Política de omisiones
 
 `phpunit.xml` utiliza `failOnSkipped` y `failOnIncomplete`. Una prueba omitida produce un código de salida fallido; la infraestructura obligatoria no puede desaparecer sin romper CI.
+
+
+## Controles de despliegue
+
+`DeploymentRuntimeTest` comprueba que el endpoint público de salud no revele versiones internas y que el modo mantenimiento responda `503` de forma uniforme en HTML y JSON. La configuración de producción, Apache, PHP, respaldos y scripts operativos también se valida mediante:
+
+```powershell
+composer test:deployment
+composer check:production -- --env=.env.production
+composer check:post-deploy -- --url=https://inventario.example.com
+```
+
+Las dos últimas comprobaciones requieren una configuración o una URL reales. No deben marcarse como aprobadas usando valores de ejemplo.

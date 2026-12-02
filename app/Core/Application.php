@@ -56,6 +56,12 @@ final class Application
 
     public function handle(Request $request): Response
     {
+        $maintenance = $this->maintenanceState();
+
+        if ($maintenance !== null) {
+            return $this->withSecurityHeaders($this->renderMaintenance($request, $maintenance));
+        }
+
         try {
             $response = $this->router->dispatch($request);
         } catch (HttpException $exception) {
@@ -93,6 +99,78 @@ final class Application
     public function basePath(string $path = ''): string
     {
         return $this->basePath . ($path === '' ? '' : DIRECTORY_SEPARATOR . ltrim($path, '/\\'));
+    }
+
+    /** @return array{message: string, started_at: string|null}|null */
+    private function maintenanceState(): ?array
+    {
+        $configured = trim((string) $this->config->get('app.maintenance_file', 'storage/maintenance.flag'));
+
+        if ($configured === '') {
+            return null;
+        }
+
+        $file = $configured;
+        if (!str_starts_with($file, '/') && !preg_match('/^[A-Za-z]:[\\\\\/]/', $file)) {
+            $file = $this->basePath($file);
+        }
+
+        if (!is_file($file)) {
+            return null;
+        }
+
+        $message = 'SIGIMO se encuentra temporalmente en mantenimiento. Intenta nuevamente más tarde.';
+        $startedAt = null;
+        $raw = @file_get_contents($file);
+
+        if (is_string($raw) && trim($raw) !== '') {
+            $decoded = json_decode($raw, true);
+            if (is_array($decoded)) {
+                $candidate = trim((string) ($decoded['message'] ?? ''));
+                if ($candidate !== '') {
+                    $message = function_exists('mb_substr')
+                        ? mb_substr($candidate, 0, 240)
+                        : substr($candidate, 0, 240);
+                }
+                $startedAtValue = trim((string) ($decoded['started_at'] ?? ''));
+                $startedAt = $startedAtValue !== '' ? $startedAtValue : null;
+            }
+        }
+
+        return ['message' => $message, 'started_at' => $startedAt];
+    }
+
+    /** @param array{message: string, started_at: string|null} $maintenance */
+    private function renderMaintenance(Request $request, array $maintenance): Response
+    {
+        $retryAfter = max(60, (int) $this->config->get('app.maintenance_retry_after', 300));
+        $headers = [
+            'Retry-After' => (string) $retryAfter,
+            'Cache-Control' => 'no-store, no-cache, must-revalidate, private',
+            'Pragma' => 'no-cache',
+            'X-Robots-Tag' => 'noindex, nofollow',
+        ];
+
+        if ($request->expectsJson()) {
+            return Response::json([
+                'success' => false,
+                'message' => $maintenance['message'],
+                'data' => [
+                    'maintenance' => true,
+                    'retry_after' => $retryAfter,
+                    'started_at' => $maintenance['started_at'],
+                ],
+                'errors' => ['code' => 'maintenance_mode'],
+            ], 503, $headers);
+        }
+
+        return Response::html($this->view->render('errors/503', [
+            'pageTitle' => 'Mantenimiento',
+            'status' => 503,
+            'message' => $maintenance['message'],
+            'retryAfter' => $retryAfter,
+            'startedAt' => $maintenance['started_at'],
+        ]), 503, $headers);
     }
 
     private function renderHttpException(Request $request, HttpException $exception): Response

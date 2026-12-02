@@ -1,0 +1,105 @@
+SIGIMO 1.0.0 - Etapa 10
+Fecha de ejecución: 2026-11-27
+
+1. Calidad estática
+-------------------
+PHP:
+  Archivos revisados: 232
+  Errores de sintaxis: 0
+
+JavaScript:
+  Archivos revisados: 13
+  Errores de sintaxis: 0
+
+Bash:
+  Scripts revisados: 4
+  Errores de sintaxis: 0
+
+YAML:
+  Archivos revisados: 5
+  Errores de parseo: 0
+
+Auditoría estática de seguridad:
+  Errores: 0
+
+2. Regresión CLI acumulada
+--------------------------
+  Seguridad:                    28/28
+  Catálogos:                    32/32
+  Inventario y movimientos:     37/37
+  Correo y cookies:             39/39
+  Archivos y evidencias:        40/40
+  Dashboard e informes:         56/56
+  Despliegue:                   87/87
+  Pruebas rápidas HTTP:         86/86
+  TOTAL:                       405/405
+  Fallos:                            0
+
+3. Controles específicos de Etapa 10
+------------------------------------
+Arnés funcional local:
+  Health sin PHP, entorno ni versión
+  Mantenimiento HTML 503, Retry-After y noindex
+  Mantenimiento JSON 503 y maintenance_mode
+  Comprobaciones: 13/13
+
+Servidor integrado de PHP:
+  GET /login -> 200
+  GET /dashboard anónimo -> 302 /login
+  GET /api/health -> 200 o 503 según MySQL
+  Health sin detalles técnicos con APP_DEBUG=false
+  CSP y nosniff presentes
+  X-Powered-By ausente
+  Mantenimiento HTML y JSON -> 503
+  Comprobaciones: 13/13
+
+Simulación de releases:
+  Cambio atómico de current
+  Rollback automático tras post-deploy fallido
+  Recuperación del destino original si falla un rollback manual
+  Comprobaciones: 3/3
+
+Simulación de respaldo/restauración:
+  Dump simulado comprimido
+  Evidencias locales empaquetadas
+  SHA256SUMS y manifest válidos
+  Restauración interrumpida conserva mantenimiento activo
+  Comprobaciones: 3/3
+
+4. Verificador de producción
+----------------------------
+Se ejecutó contra .env.production.example de forma deliberada.
+Resultado esperado y obtenido: código de salida 1.
+Detectó 20 errores, incluidos:
+  - extensiones PHP ausentes en el entorno de construcción;
+  - permisos 0644 de la plantilla;
+  - dominio de ejemplo;
+  - APP_KEY y credenciales marcadas CAMBIAR_*;
+  - SMTP y FTPS sin datos reales.
+
+Este resultado comprueba que el verificador rechaza una plantilla no preparada;
+no representa una validación de un servidor de producción.
+
+5. Controles no ejecutados
+--------------------------
+No estaban disponibles en el entorno de construcción:
+  - Composer ejecutable y dependencias vendor oficiales;
+  - PHPUnit 11.5 oficial;
+  - pdo_mysql y servidor MySQL/MariaDB;
+  - VirtualHost Apache de destino y PHP-FPM;
+  - DNS y certificado TLS real;
+  - SMTP y FTPS reales;
+  - PowerShell para validar los scripts de Windows;
+  - GitHub Actions en un repositorio remoto.
+
+Por tanto permanecen pendientes:
+  - composer validate/install/audit reales;
+  - PHPUnit oficial y pruebas de integración MySQL;
+  - apachectl configtest con la configuración adaptada;
+  - certbot renew --dry-run;
+  - post-deploy contra una URL pública;
+  - respaldo y restauración contra datos reales;
+  - entrega SMTP y conexión FTPS;
+  - publicación funcional y monitoreo inicial.
+
+No se declara que SIGIMO haya sido publicado en un servidor real.

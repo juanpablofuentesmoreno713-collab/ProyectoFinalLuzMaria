@@ -1,0 +1,11 @@
+* text=auto
+
+# Scripts Linux/Unix siempre con LF
+*.sh text eol=lf
+
+# Workflows y configuración multiplataforma
+*.yml text eol=lf
+*.yaml text eol=lf
+
+# Archivos propios de Git
+.gitattributes text eol=lf

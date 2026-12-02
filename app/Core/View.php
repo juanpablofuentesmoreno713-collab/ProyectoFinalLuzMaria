@@ -122,7 +122,7 @@ final class View
 
         return [
             'appName' => (string) $this->config->get('app.name', 'SIGIMO'),
-            'appVersion' => (string) $this->config->get('app.version', '0.7.0'),
+            'appVersion' => (string) $this->config->get('app.version', '1.0.0'),
             'appEnvironment' => (string) $this->config->get('app.environment', 'local'),
             'currentYear' => (int) date('Y'),
             'currentUser' => $currentUser,

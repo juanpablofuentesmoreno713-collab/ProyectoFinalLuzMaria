@@ -72,6 +72,7 @@
             "@test:mail-cookies",
             "@test:files",
             "@test:reports",
+            "@test:deployment",
             "@test:smoke"
         ],
         "test:phpunit": "@php bin/run-phpunit.php",
@@ -89,7 +90,11 @@
         ],
         "ci:integration": [
             "@test:integration"
-        ]
+        ],
+        "check:production": "@php bin/check-production.php",
+        "check:post-deploy": "@php bin/post-deploy-check.php",
+        "maintenance": "@php bin/maintenance.php status",
+        "test:deployment": "@php bin/deployment-test.php"
     },
     "config": {
         "optimize-autoloader": true,
@@ -109,6 +114,10 @@
         "test:functional": "Ejecuta pruebas funcionales HTTP sin base de datos.",
         "test:integration": "Ejecuta integración contra la base de datos de pruebas.",
         "ci:quality": "Replica localmente el trabajo de calidad del flujo de CI.",
-        "ci:integration": "Ejecuta la suite de integración después de preparar MySQL."
+        "ci:integration": "Ejecuta la suite de integración después de preparar MySQL.",
+        "check:production": "Valida que la configuración y los permisos sean aptos para producción.",
+        "check:post-deploy": "Comprueba HTTPS, encabezados, health y protección de archivos después de publicar.",
+        "maintenance": "Consulta el modo mantenimiento; usa bin/maintenance.php para activarlo o desactivarlo.",
+        "test:deployment": "Verifica los artefactos, plantillas y controles de despliegue de la Etapa 10."
     }
 }

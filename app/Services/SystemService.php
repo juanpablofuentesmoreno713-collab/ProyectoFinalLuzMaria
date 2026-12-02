@@ -24,14 +24,24 @@ final class SystemService
     /** @return array<string, mixed> */
     public function health(): array
     {
-        $result = [
-            'application' => [
+        $exposeDetails = (bool) $this->config->get('app.debug', false)
+            || (bool) $this->config->get('app.health_expose_details', false);
+
+        $application = [
+            'status' => 'operational',
+        ];
+
+        if ($exposeDetails) {
+            $application += [
                 'name' => (string) $this->config->get('app.name', 'SIGIMO'),
-                'environment' => (string) $this->config->get('app.environment', 'local'),
-                'version' => (string) $this->config->get('app.version', '0.6.0'),
+                'environment' => (string) $this->config->get('app.environment', 'production'),
+                'version' => (string) $this->config->get('app.version', '1.0.0'),
                 'php' => PHP_VERSION,
-                'status' => 'operational',
-            ],
+            ];
+        }
+
+        $result = [
+            'application' => $application,
             'database' => [
                 'status' => 'unavailable',
                 'required' => (bool) $this->config->get('database.health_required', true),
@@ -46,7 +56,7 @@ final class SystemService
                 'required' => (bool) $this->config->get('database.health_required', true),
             ];
 
-            if ((bool) $this->config->get('app.debug', false)) {
+            if ($exposeDetails) {
                 $result['database'] += [
                     'name' => $diagnostic['database'],
                     'server_version' => $diagnostic['server_version'],

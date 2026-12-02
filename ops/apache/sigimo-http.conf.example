@@ -1,0 +1,15 @@
+# Sustituye inventario.example.com y la ruta antes de habilitar el sitio.
+<VirtualHost *:80>
+    ServerName inventario.example.com
+    DocumentRoot /var/www/sigimo/current/public
+
+    <Directory /var/www/sigimo/current/public>
+        Require all granted
+    </Directory>
+
+    # Certbot puede conservar la excepción ACME y administrar la redirección.
+    Redirect permanent / https://inventario.example.com/
+
+    ErrorLog ${APACHE_LOG_DIR}/sigimo-http-error.log
+    CustomLog ${APACHE_LOG_DIR}/sigimo-http-access.log combined
+</VirtualHost>
